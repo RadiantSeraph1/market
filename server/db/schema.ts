@@ -55,18 +55,6 @@ export const rateLimits = pgTable("rate_limits", {
 	resetsAt: timestamp("resets_at", { withTimezone: true, mode: 'string' }).notNull(),
 });
 
-export const buyerAddresses = pgTable("buyer_addresses", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	userId: uuid("user_id").notNull(),
-	label: text(),
-	recipient: text().notNull(),
-	phoneE164: text("phone_e164").notNull(),
-	area: text().notNull(),
-	details: text().notNull(),
-	ghanapostGps: text("ghanapost_gps"),
-	isDefault: boolean("is_default").default(false).notNull(),
-});
-
 export const shopSlugHistory = pgTable("shop_slug_history", {
 	slug: text().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
@@ -83,6 +71,19 @@ export const users = pgTable("users", {
 	phoneVerified: boolean("phone_verified").default(false).notNull(),
 	image: text(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const buyerAddresses = pgTable("buyer_addresses", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	label: text(),
+	recipient: text().notNull(),
+	phoneE164: text("phone_e164").notNull(),
+	area: text().notNull(),
+	details: text().notNull(),
+	ghanapostGps: text("ghanapost_gps"),
+	isDefault: boolean("is_default").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
 export const auditLog = pgTable("audit_log", {

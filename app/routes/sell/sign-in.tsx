@@ -6,9 +6,9 @@ import { allowVisitor, bad, safeNext, withCookies } from "~/lib/seller.server";
 import type { Route } from "./+types/sign-in";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const next = safeNext(new URL(request.url).searchParams.get("next"));
+  const u = new URL(request.url), buying = u.pathname.startsWith("/account"), next = safeNext(u.searchParams.get("next") ?? (buying ? "/account" : null));
   if (await currentUser(request.headers)) throw redirect(next);
-  return { next };
+  return { next, buying };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -25,9 +25,9 @@ export async function action({ request }: Route.ActionArgs) {
   return { step: "code" as const, email, error: undefined };
 }
 
-export const meta = () => [{ title: "Sign in to sell, DwaLive" }];
+export const meta = () => [{ title: "Sign in, DwaLive" }];
 
-export default function SignIn({ loaderData: { next }, actionData: a }: Route.ComponentProps) {
+export default function SignIn({ loaderData: { next, buying }, actionData: a }: Route.ComponentProps) {
   return (
     <div className="solo">
       <Bar title="DwaLive"><Link className="link" to="/">Home</Link></Bar>
@@ -44,7 +44,7 @@ export default function SignIn({ loaderData: { next }, actionData: a }: Route.Co
           </>
         ) : (
           <>
-            <div><h1>Sell on your next live</h1><p className="lead">Type your email and we’ll send a code. It works for new shops and for signing back in. No password to remember.</p></div>
+            <div><h1>{buying ? "See your orders" : "Sell on your next live"}</h1><p className="lead">{buying ? "Type your email and we’ll send a code. You never need an account to buy; it just keeps your orders and addresses together." : "Type your email and we’ll send a code. It works for new shops and for signing back in. No password to remember."}</p></div>
             <Form method="post" className="stack" key="email">
               <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={a?.email} error={a?.error} />
               <Send name="do" value="send">Send my code</Send>

@@ -22,7 +22,7 @@ export default function Products({ loaderData: { products } }: Route.ComponentPr
   const list = products.filter((SHOW.find(([k]) => k === show) ?? SHOW[0]!)[2]);
   return (
     <>
-      <Bar title="Products"><Link className="link" to="/sell/products/new"><Icon name="plus" />Add</Link></Bar>
+      <Bar title="Products">{products.length > 0 && <Link className="link add" to="/sell/products/new"><Icon name="plus" /><span>Add a product</span></Link>}</Bar>
       <main className="main">
         {products.length === 0 ? (
           <div className="empty"><h1>Add what you sell</h1><p className="lead">Take a photo, set a price, and say how many you have. Codes like D01 come later, when you set up a live.</p><Link className="btn" to="/sell/products/new">Add a product</Link></div>

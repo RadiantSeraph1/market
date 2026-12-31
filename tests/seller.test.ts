@@ -1,11 +1,12 @@
+import { randomUUID } from "node:crypto";
 import pg from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, expect, inject, test } from "vitest";
 import { pesewas } from "../app/lib/form.ts";
 import { confirmPhone, currentUser, sendEmailCode, sendPhoneCode, signInWithCode, signOut } from "../server/auth/auth.ts";
 import { ghanaPhone } from "../server/auth/phone.ts";
-import { storePhoto } from "../server/media/photo.ts";
-import { readPhoto } from "../server/media/store.ts";
+import { lighterPhoto, storePhoto } from "../server/media/photo.ts";
+import { readPhoto, savePhoto } from "../server/media/store.ts";
 import { localInbox } from "../server/messages/send.ts";
 import { moveStock, productForEdit, productList, saveProduct, setPublished, stockHistory, type ProductInput } from "../server/products/manage.ts";
 import { createShop, opening, requestOpening, saveDelivery, savePolicies, saveShopName, shopOf } from "../server/shops/manage.ts";
@@ -189,4 +190,14 @@ test("each login sees only its own side: shops cannot read accounts, sign-in can
   for (const t of ["users", "auth_sessions", "auth_verifications", "rate_limits"]) await expect(web.query(`select * from ${t}`)).rejects.toThrow(/permission denied/);
   for (const t of ["shops", "orders", "products", "payments"]) await expect(authLogin.query(`select * from ${t}`)).rejects.toThrow(/permission denied/);
   await expect(web.query("select create_shop($1,'zzz','z','z','z')", [ama.user.id])).rejects.toThrow(/permission denied/);
+});
+
+test("lighter photos: asked for by 20 phones at once, each gets a whole one", async () => {
+  const key = `sample/${randomUUID()}.webp`;
+  await savePhoto(key, await sharp({ create: { width: 1080, height: 1440, channels: 3, background: "#8c0d3c" } }).webp().toBuffer());
+  for (const [size, w] of [["small", 480], ["mid", 800]] as const) {
+    const got = await Promise.all(Array.from({ length: 20 }, () => lighterPhoto(size, key)));
+    for (const b of got) expect((await sharp(b!).metadata()).width).toBe(w);
+  }
+  expect(await lighterPhoto("small", "../../.env")).toBe(null);
 });

@@ -15,6 +15,7 @@ test("a seller sets up a live, and the buyer's page follows without being touche
   await page.getByRole("button", { name: "Publish codes" }).click();
   await expect(page.getByRole("heading", { name: "Your codes are ready." })).toBeVisible();
   await page.getByRole("link", { name: "Code sheet" }).click();
+  await expect(page).toHaveURL(/sheet$/);
   await expect(page.getByText("D02")).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
 

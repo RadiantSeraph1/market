@@ -4,6 +4,7 @@ import { opening, pausedWhy, requestOpening, type Gap } from "../../../server/sh
 import { money, orderList } from "../../../server/orders/manage.ts";
 import { productList } from "../../../server/products/manage.ts";
 import { Cards } from "~/components/cards";
+import { Install } from "~/components/install";
 import { Icon } from "~/components/icon";
 import { Bar, Send, Thumb } from "~/components/parts";
 import { Share } from "~/components/share";
@@ -70,6 +71,7 @@ export default function Home({ loaderData: { why, todo, more, today, now, shop, 
           </section>
         )}
         {!open && <section><h2>Sold today</h2><div className="fig">{ghs(today.minor)}</div><p className="soft">{today.n ? `in items, from ${today.n} paid order${today.n === 1 ? "" : "s"}` : "Paid orders show up here by themselves."}</p></section>}
+        <Install what="your dashboard" />
       </main>
     </>
   );

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { savePhoto } from "./store.ts";
+import { readPhoto, savePhoto } from "./store.ts";
 
 const MAX_BYTES = 12 * 1024 * 1024;
 
@@ -18,4 +18,21 @@ export async function storePhoto(shopId: string, file: File): Promise<{ key: str
     if (/unsupported|corrupt|exceeds pixel|Input|VipsJpeg|premature/i.test((e as Error).message)) return null;
     throw e;
   }
+}
+
+const making = new Map<string, Promise<Uint8Array | null>>();
+const SIZES = { small: [480, 66], mid: [800, 70] } as const;
+/** Lighter copies: "small" for grids and lists, "mid" for the main photo on most phones. Made the first time someone asks, then kept beside the original. */
+export async function lighterPhoto(size: keyof typeof SIZES, key: string): Promise<Uint8Array | null> {
+  const small = `${size}/${key}`, [width, quality] = SIZES[size], had = await readPhoto(small);
+  if (had) return had;
+  const busy = making.get(small) ?? (async () => {
+    const full = await readPhoto(key);
+    if (!full) return null;
+    const bytes = await sharp(full).resize(width, Math.round((width * 4) / 3), { fit: "inside", withoutEnlargement: true }).webp({ quality }).toBuffer();
+    await savePhoto(small, bytes);
+    return bytes;
+  })().finally(() => making.delete(small));
+  making.set(small, busy);
+  return busy;
 }

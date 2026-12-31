@@ -96,7 +96,7 @@ export async function sendPhoneCode(user: User, phone: string, headers: Headers)
   return null;
 }
 
-export async function confirmPhone(user: User, phone: string, code: string, headers: Headers): Promise<Problem | null> {
+export async function confirmPhone(user: User, phone: string, code: string, headers: Headers, forShop = true): Promise<Problem | null> {
   if (!(await allowHit(`sms-try:${user.id}`, 15, 60))) return "too-many";
   if (user.phone !== phone) {
     try {
@@ -106,6 +106,6 @@ export async function confirmPhone(user: User, phone: string, code: string, head
       throw e;
     }
   }
-  await authDb().execute(sql`select use_confirmed_phone(${user.id})`);
+  if (forShop) await authDb().execute(sql`select use_confirmed_phone(${user.id})`);
   return null;
 }

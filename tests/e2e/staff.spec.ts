@@ -66,9 +66,11 @@ test("the owner invites someone, who sets up their second step and sees only the
   for (const hidden of ["people", "settings", "numbers", "numbers.csv?month=2026-01"]) expect((await p.goto(`/staff/${hidden}`))!.status()).toBe(404);
 
   await page.reload();
-  await page.locator(".row.top", { hasText: email }).getByRole("button", { name: "Remove" }).click();
-  await page.locator("dialog[open] [name=why]").fill("Left the team");
-  await page.locator("dialog[open]").getByRole("button", { name: "Remove" }).click();
+  await page.locator(".row.top", { hasText: email }).getByRole("button", { name: /^More for/ }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: "Remove", exact: true }).click();
+  const sure = page.locator("dialog[open]").last();
+  await sure.locator("[name=why]").fill("Left the team");
+  await sure.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
   await p.goto("/staff");
   await expect(p).toHaveURL(/sign-in/);

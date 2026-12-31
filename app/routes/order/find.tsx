@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import { Form, Link } from "react-router";
 import { allowHit } from "../../../server/auth/auth.ts";
 import { ghanaPhone } from "../../../server/auth/phone.ts";
 import { resendLink } from "../../../server/orders/buy.ts";
@@ -29,6 +29,7 @@ export default function Find({ actionData: a }: Route.ComponentProps) {
               <Field label="Phone used for the order" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="024 123 4567" error={a?.error} required />
               <Send>Text me the link</Send>
             </Form>
+            <Link className="link" to="/account">Or sign in to see all your orders</Link>
           </>
         )}
       </main>

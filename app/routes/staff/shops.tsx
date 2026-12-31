@@ -1,7 +1,8 @@
 import { Link } from "react-router";
 import { shops } from "../../../server/staff/desk.ts";
 import { Icon } from "~/components/icon";
-import { Find, Pager, asked } from "~/components/pager";
+import { Filter } from "~/components/sheet";
+import { Pager, asked } from "~/components/pager";
 import { Bar, Status } from "~/components/parts";
 import { only, staff } from "~/lib/staff.server";
 import { when } from "~/lib/when";
@@ -16,10 +17,9 @@ export const ShopStatus = ({ s }: { s: { status: string; waiting: boolean } }) =
 export default function Shops({ loaderData: { show, find, page, list, more } }: Route.ComponentProps) {
   return (
     <>
-      <Bar title="Shops" />
-      {!find && <nav className="tabs" aria-label="Which shops">{TABS.map(([t, label]) => <Link key={t} to={`?show=${t}`} aria-current={t === show ? "page" : undefined}>{label}</Link>)}</nav>}
+      <Bar title="Shops"><Filter title="Which shops?" find={find} findLabel="Shop name" options={TABS.map(([t, label]) => ({ to: `?show=${t}`, label, on: t === show }))} /></Bar>
       <main className="main">
-        <Find value={find} label="Shop name" />
+        <div className="row sb"><h1>{find ? `“${find}”` : TABS.find(([t]) => t === show)![1]}</h1>{find && <Link className="link" to="/staff/shops">Clear</Link>}</div>
         {list.length ? <div className="list">{list.map((s) => <Link className="row" key={s.id} to={`/staff/shops/${s.id}`}><span className="g"><b>{s.name}</b><br /><span className="soft">{s.area}, {s.city}. Joined {when(s.at).split(",")[0]}</span></span><ShopStatus s={s} /><Icon name="caret-right" /></Link>)}</div> : <p className="lead">{find ? "No shop has that name." : "No shops here."}</p>}
         <Pager page={page} more={more} />
       </main>

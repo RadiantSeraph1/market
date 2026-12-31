@@ -84,7 +84,7 @@ export default function LiveEdit({ loaderData: { live, products, name }, actionD
               <ul className="grid full picker">
                 {left.map((p) => (
                   <li key={p.id}><button type="button" onClick={() => setSlots([...slots, { productId: p.id, code: nextCode([...slots.map((s) => s.code), ...(live && !draft ? live.items.map((i) => i.code) : [])]) }])}>
-                    <span className="photo">{p.photo && <img src={`/media/${p.photo}`} alt="" loading="lazy" />}<span className="plus"><Icon name="plus" /></span></span>
+                    <span className="photo">{p.photo && <img src={`/media/small/${p.photo}`} alt="" loading="lazy" />}<span className="plus"><Icon name="plus" /></span></span>
                     <span className="words"><b>{p.title}</b><span className="price">{ghs(p.priceMinor)}</span></span></button></li>
                 ))}
               </ul>

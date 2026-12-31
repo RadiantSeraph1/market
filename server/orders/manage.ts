@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { withShop, type Tx } from "../db/client.ts";
 import { orders, reconciliationCases } from "../db/schema.ts";
 import { ruleBroken } from "../shops/manage.ts";
@@ -57,6 +57,13 @@ export const sellerOrder = (shopId: string, id: string) => withShop(shopId, asyn
 
 const rule = async (work: Promise<unknown>) => { try { await work; return null; } catch (e) { return ruleBroken(e); } };
 export const moveOrder = (shopId: string, id: string, to: string, actor: string) => rule(withShop(shopId, (tx) => tx.execute(sql`select move_order(${id}, ${to}, ${actor})`)));
+/** Marks several orders packed. One that changed meanwhile is left alone, and the rest still go through. */
+export async function markPacked(shopId: string, ids: string[], actor: string) {
+  const ready = await withShop(shopId, (tx) => tx.select({ id: orders.id, method: orders.method }).from(orders).where(and(inArray(orders.id, ids), eq(orders.fulfilment, "not_started"))));
+  let n = 0;
+  for (const o of ready) if (!(await moveOrder(shopId, o.id, STEPS[o.method][1], actor))) n++;
+  return n;
+}
 export const acceptLate = (shopId: string, id: string, actor: string) => rule(withShop(shopId, (tx) => tx.execute(sql`select accept_late_payment(${id}, ${actor})`)));
 
 /** Asks finance to send money back. Nothing moves until a person at DwaLive approves it. The key makes a double tap harmless. */

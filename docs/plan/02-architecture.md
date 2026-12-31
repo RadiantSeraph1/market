@@ -26,7 +26,7 @@ flowchart LR
 | Web | React Router (framework mode), TypeScript | Pages are rendered on the server and forms work before scripts load, which suits slow phones; runs as an ordinary Node server | **Next.js**: capable, but more machinery than needed. **SvelteKit**: smaller pages, fewer developers to hire later. |
 | Database | PostgreSQL 16+ | Stock and money need real transactions and locks | Firebase and similar: poor fit for this |
 | Database access | Drizzle, plus SQL functions for stock and payment | Typed queries; the critical rules live in one tested place | Prisma |
-| Background jobs | pg-boss (uses the same database) | A job can be saved in the same transaction as the order | Redis queue: another service to run and pay for |
+| Background jobs | A small worker that checks database tables on a timer | Work is saved in the same transaction as the order, with one fewer part to maintain | pg-boss (first choice, not needed); Redis queue: another service to run and pay for |
 | Login | Better Auth, stored in our database | Sessions, two-factor and recovery codes without a per-user fee | Hosted login services |
 | Photos | Cloudflare R2 | No charge for downloads | S3 |
 | Hosting | Render, Frankfurt | Always-on server, worker and database with point-in-time recovery | See below |
@@ -50,47 +50,21 @@ Moving between these is straightforward: the app is a standard Node server and a
 
 ```
 app/
-  routes/
-    shop/          public storefront, live, cart, checkout, tracking
-    seller/        seller dashboard
-    admin/         platform console (separate hostname and login)
-    api/           webhooks, live updates, health
-  components/      shared design system
-server/
-  orders/ stock/ payments/ live/ shops/ staff/ messages/
-  payments/providers/   paystack.ts, fake.ts (for tests)
-  db/                   schema, migrations, tenant wrapper
-worker/                 job handlers
-tests/                  unit, integration, e2e, load
-docs/                   this plan, progress register, runbooks
+  routes/shop/       public shop, item pages, cart, checkout
+  routes/order/      buyer's order page
+  routes/account/    optional buyer account
+  routes/sell/       seller dashboard
+  routes/staff/      console (own login; STAFF_HOST can limit it to one address)
+  components/        shared design system
+server/              all rules: auth, shops, products, live, orders, payments, staff, media, messages
+  worker/            confirms payments, sends messages and refunds, frees unpaid stock
+  db/migrations/     schema and database rules
+tests/               rule and database tests; e2e/ runs in a real browser
+scripts/             sample data, first owner, backup, load
+docs/                this plan, progress register, operations guide
 ```
 
-`server/` holds all rules. Routes only read input, call it, and render.
-
-## Routes
-
-`POST` routes accept a form or JSON and are protected against cross-site requests.
-
-| Area | Route | Purpose |
-|---|---|---|
-| Public | `GET /s/:shop` | Shop, code box, current live |
-| | `GET /s/:shop/:code` | Code lookup: product, or a choice if it repeats |
-| | `GET /s/:shop/p/:product`, `/live/:id` | Product; collection |
-| | `GET /s/:shop/live/stream` | Live spotlight and stock (server-sent events) |
-| | `POST /s/:shop/checkout/quote` | Server-calculated totals |
-| | `POST /s/:shop/checkout` | Create order, reserve stock, return payment link |
-| | `GET /o/:token`, `/o/:token/status` | Tracking page; payment status |
-| | `POST /o/:token/retry`, `/cancel` | New payment attempt; release stock |
-| | `POST /orders/find` | Re-send tracking link; same reply whether or not it exists |
-| Buyer | `/account`, `/account/orders`, `/account/addresses`, `/account/claim` | Optional account |
-| Seller | `/seller/{home,products,stock,live,orders,payments,settings}` | Dashboard; actions post to the same address |
-| | `POST /seller/live/:id/spotlight` | Show next product |
-| | `GET /seller/orders/export.csv` | Export |
-| Admin | `/admin/{overview,sellers,listings,orders,reconciliation,refunds,disputes,staff,audit,reports,settings}` | Console |
-| System | `POST /webhooks/paystack` | Signed payment events |
-| | `GET /healthz` | Health check |
-
-`:shop` words such as `admin` and `api` are reserved. Live updates fall back to checking every 5 seconds if the connection drops.
+`server/` holds the rules. Routes only read input, call it, and show the result. `app/routes.ts` lists every address.
 
 ## Who can do what
 

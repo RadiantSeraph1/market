@@ -8,7 +8,7 @@ export function Act({ label, title, what, go, values, why = "Why?", link, childr
   const box = useRef<HTMLDialogElement>(null), f = useFetcher<Done>(), form = useRef<HTMLFormElement>(null);
   const fresh = (useRouteLoaderData("routes/staff/frame") as { me: { fresh: boolean } } | undefined)?.me.fresh;
   const done = f.state === "idle" && f.data?.ok;
-  useEffect(() => { if (done) { box.current?.close(); form.current?.reset(); } }, [done, f.data]);
+  useEffect(() => { if (done) { box.current?.close(); box.current?.parentElement?.closest("dialog")?.close(); form.current?.reset(); } }, [done, f.data]);
   return (
     <>
       <button type="button" className={link ? "link" : "btn pale small"} onClick={() => box.current!.showModal()}>{label}</button>

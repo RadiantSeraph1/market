@@ -5,6 +5,7 @@ import { appUrl } from "../../../server/config.ts";
 import { send } from "../../../server/messages/send.ts";
 import { people } from "../../../server/staff/desk.ts";
 import { Act } from "~/components/act";
+import { Sheet } from "~/components/sheet";
 import { Bar, Field, Status } from "~/components/parts";
 import { text } from "~/lib/form";
 import { bad } from "~/lib/seller.server";
@@ -35,7 +36,7 @@ export default function People({ loaderData: { team, invites } }: Route.Componen
       <Bar title="Team" />
       <main className="main">
         <div><h1>{team.length === 1 ? "Just you so far" : `${team.length} people`}</h1>{team.length === 1 && <p className="lead">You need one more person with finance. Nobody can approve a refund they asked for, or change a shop’s payout account alone.</p>}</div>
-        <div className="list">{team.map((p) => <div className="row top" key={p.id}><div className="g"><b>{p.name}</b><div className="soft">{p.email}</div><span className="cap1">{p.roles.join(", ")}</span></div>{!p.roles.includes("owner") && <div className="col"><Act link label="Change" title={`What can ${p.name} do?`} what="They’re signed out and sign in again." go="Save" values={{ do: "roles", item: p.id }}><Roles has={p.roles} /></Act><Act link label="Lost phone" title={`Did ${p.name} lose their phone?`} what="Call them first to be sure it’s them. They’ll set up their authenticator app again." go="Reset it" values={{ do: "reset", item: p.id }} /><Act link label="Remove" title={`Remove ${p.name}?`} what="They’re signed out at once and can’t get back in." values={{ do: "remove", item: p.id }} /></div>}</div>)}</div>
+        <div className="list">{team.map((p) => <div className="row top" key={p.id}><div className="g"><b>{p.name}</b><div className="soft">{p.email}</div><span className="cap1">{p.roles.join(", ")}</span></div>{!p.roles.includes("owner") && <Sheet icon="dots-three" label={`More for ${p.name}`} title={p.name}>{() => <div className="choices"><Act link label="Change" title={`What can ${p.name} do?`} what="They’re signed out and sign in again." go="Save" values={{ do: "roles", item: p.id }}><Roles has={p.roles} /></Act><Act link label="Lost phone" title={`Did ${p.name} lose their phone?`} what="Call them first to be sure it’s them. They’ll set up their authenticator app again." go="Reset it" values={{ do: "reset", item: p.id }} /><Act link label="Remove" title={`Remove ${p.name}?`} what="They’re signed out at once and can’t get back in." values={{ do: "remove", item: p.id }} /></div>}</Sheet>}</div>)}</div>
         <Act label="Invite someone" title="Invite someone" what="They have 3 days to sign in with this email." go="Send the invitation" why={false} values={{ do: "invite" }}><Field label="Email" name="email" type="email" autoComplete="off" /><Roles /></Act>
         {invites.length > 0 && <section><h2>Invited</h2><div className="list">{invites.map((i) => <div className="row" key={i.id}><div className="g"><b>{i.email}</b><br /><span className="cap1 soft">{i.roles.join(", ")}</span></div>{i.late && <Status icon="clock">Ran out</Status>}<Act link label="Cancel" title={`Cancel the invitation to ${i.email}?`} go="Cancel it" why={false} values={{ do: "uninvite", item: i.id }} /></div>)}</div></section>}
       </main>

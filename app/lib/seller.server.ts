@@ -5,12 +5,13 @@ import { shopOf, type MyShop } from "../../server/shops/manage.ts";
 export const seller = createContext<{ user: User; shop: MyShop }>();
 
 /** Only our own inner pages; anything else would let a link send people elsewhere after signing in. */
-export const safeNext = (v: unknown) => (typeof v === "string" && /^\/(sell|staff|account)(\/[\w/-]*)?$/.test(v) ? v : "/sell");
+export const safeNext = (v: unknown) => (typeof v === "string" && /^\/(sell|account|s)(\/[\w/-]*)?$/.test(v) ? v : "/sell");
 
 export async function requireUser(request: Request): Promise<User> {
   const user = await currentUser(request.headers);
-  if (!user) throw redirect(`/sell/sign-in?next=${encodeURIComponent(safeNext(new URL(request.url).pathname.replace(/\.data$/, "")))}`);
-  return user;
+  if (user) return user;
+  const at = safeNext(new URL(request.url).pathname.replace(/\.data$/, ""));
+  throw redirect(at.startsWith("/account") ? "/account/sign-in" : `/sell/sign-in?next=${encodeURIComponent(at)}`);
 }
 
 export async function requireSeller(request: Request) {

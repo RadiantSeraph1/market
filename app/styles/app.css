@@ -379,3 +379,23 @@ th,td{text-align:right;padding:12px 0 12px 24px;border-bottom:1px solid var(--li
   .desk .nav a{flex:none;min-width:74px}.desk:has(.bar.inner) .nav{display:flex}.desk .out{align-content:center;white-space:nowrap}
 }
 @media (min-width:900px){.desk .out{margin-top:auto}.desk .page{max-width:1080px}.desk .nav{overflow-y:auto}}
+
+/* front page */
+.front header{display:flex;justify-content:space-between;align-items:center;min-height:58px;padding:0 var(--g);font-size:18px}
+.front .hero{height:min(66svh,600px)}.front .hero h1{font-size:clamp(30px,8.4vw,54px);max-width:11em}
+.front .words{padding:22px var(--g) 56px;display:grid;gap:18px;max-width:620px}
+.front dl{display:grid;gap:18px;margin:14px 0 8px}.front dt{font-weight:720;font-size:19px}
+@media (min-width:900px){.front main{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100dvh - 58px)}.front .hero{height:auto}.front .hero .photo img{object-position:50% 30%}.front .words{align-content:center;padding:40px 56px}}
+.saved{display:grid;gap:8px}
+
+/* one button instead of many: filter, more, add */
+.ib.dot{position:relative}.ib.dot::after{content:"";position:absolute;right:9px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--sobolo);box-shadow:0 0 0 2px #fff}
+.row.top>.ib{margin:-8px -10px 0 0}
+.choices{display:grid;margin-top:10px}.choices>:is(a,button){min-height:52px;display:flex;align-items:center;gap:10px;width:100%;text-align:left}.choices>*~:is(a,button){border-top:1px solid var(--line)}.choices [aria-current]{font-weight:720;color:var(--sobolo)}
+.up .shut{width:100%;margin-top:14px}
+label.row{cursor:pointer}label.row input{width:24px;height:24px;accent-color:var(--sobolo);flex:none}
+@media (max-width:899px){
+  .add{position:fixed;z-index:4;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;justify-content:center;border-radius:50%;background:var(--sobolo);color:#fff;box-shadow:0 6px 18px #3a0a1c55}
+  .add span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+.up h2:focus{outline:0}

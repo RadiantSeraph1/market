@@ -77,5 +77,8 @@ test("pages carry the safety headers and are never stored; photos are", async ({
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect((await request.get("/media/sample/d01.webp")).headers()["cache-control"]).toContain("immutable");
-  for (const p of ["/media/../.env", "/media/..%2f..%2f.env", "/media/sample/none.webp"]) expect((await request.get(p)).status(), p).toBe(404);
+  const size = async (at: string) => (await (await request.get(at)).body()).length;
+  expect(await size("/media/small/sample/d07.webp")).toBeLessThan(60_000);
+  expect(await size("/media/mid/sample/d07.webp")).toBeLessThan(await size("/media/sample/d07.webp"));
+  for (const p of ["/media/../.env", "/media/..%2f..%2f.env", "/media/sample/none.webp", "/media/small/sample/none.webp", "/media/small/../.env"]) expect((await request.get(p)).status(), p).toBe(404);
 });

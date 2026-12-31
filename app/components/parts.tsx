@@ -41,5 +41,5 @@ export const Status = ({ kind, icon, children }: { kind?: "ok" | "warn" | "bad" 
 );
 
 export const Thumb = ({ photo, small }: { photo: string | null | undefined; small?: boolean }) => (
-  <span className={small ? "th s" : "th"}>{photo && <img src={`/media/${photo}`} alt="" loading="lazy" decoding="async" />}</span>
+  <span className={small ? "th s" : "th"}>{photo && <img src={`/media/small/${photo}`} alt="" loading="lazy" decoding="async" />}</span>
 );

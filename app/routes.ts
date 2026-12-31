@@ -3,6 +3,11 @@ import { type RouteConfig, index, layout, route } from "@react-router/dev/routes
 export default [
   index("routes/home.tsx"),
   route("healthz", "routes/healthz.ts"),
+  route("app.webmanifest", "routes/manifest.ts"),
+  route("sell/app.webmanifest", "routes/manifest.ts", { id: "seller-manifest" }),
+  route("s/:shop/app.webmanifest", "routes/manifest.ts", { id: "shop-manifest" }),
+  route("account", "routes/account/account.tsx"),
+  route("account/sign-in", "routes/sell/sign-in.tsx", { id: "buyer-sign-in" }),
   route("media/*", "routes/media.ts"),
   route("dev/inbox", "routes/dev/inbox.tsx"),
   route("dev/pay/:ref", "routes/dev/pay.tsx"),

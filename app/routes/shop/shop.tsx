@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRevalidator, useViewTransitionState } from "react-router";
 import { type Item, shopPage } from "../../../server/shops/storefront.ts";
+import { Install } from "~/components/install";
 import { CodeBox } from "~/components/code-box";
 import { ItemCard, priceWords } from "~/components/item-card";
 import { Photo } from "~/components/photo";
@@ -94,6 +95,7 @@ export default function Shop({ loaderData: { slug, preview, only, cart, shop, li
           <p>{shop.area}, {shop.city}, as stated by the seller.</p>
           {shop.returnsPolicy && <p>{shop.returnsPolicy}</p>}
           <Link className="link" to="/o">Find an order I paid for</Link>
+          <Install what={shop.name} />
         </section>
       </main>
     </div>

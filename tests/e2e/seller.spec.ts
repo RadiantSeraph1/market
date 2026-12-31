@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { codeFor, fits, signIn, unique } from "./helpers";
+import pg from "pg";
+import { codeFor, fits, openShop, signIn, unique } from "./helpers";
 
 test("a new seller signs up, sets up a shop, adds a product and asks to open", async ({ page }) => {
   test.setTimeout(40_000);
@@ -63,4 +64,34 @@ test("seller pages ask for sign-in, and forms sent from other websites are refus
   expect(await page.locator("body").innerHTML()).not.toContain("value=\"https://evil");
   const r = await request.post("/sell/sign-in", { headers: { origin: "https://evil.example" }, form: { email: "a@example.com", do: "send" } });
   expect(r.status()).toBeGreaterThanOrEqual(400);
+});
+
+test("after a live, several orders are marked packed at once, and one that changed is left alone", async ({ page }) => {
+  test.setTimeout(30_000);
+  const shop = await openShop(`many-${unique()}`, [["Red dress", 10000, "", { "": 9 }]]), db = new pg.Client({ connectionString: process.env.OWNER_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5433/dwalive" });
+  await db.connect();
+  const ids: string[] = [];
+  for (const who of ["Ama", "Kofi", "Esi"]) ids.push((await db.query(`insert into orders (shop_id, number, checkout_key, access_token_hash, buyer_name, buyer_phone_e164, method, pickup_location_id, items_minor, total_minor, payment_status, status, stock, paid_at)
+    select $1, upper(substr(md5(random()::text), 1, 6)), gen_random_uuid(), sha256(gen_random_uuid()::text::bytea), $2, '+233240000001', 'pickup', id, 10000, 10000, 'paid', 'confirmed', 'committed', now() from pickup_locations where shop_id = $1 returning id`, [shop.id, who])).rows[0].id);
+  await signIn(page, shop.email);
+  await expect(page.getByRole("heading", { name: "3 paid orders to pack." })).toBeVisible();
+  await page.goto("/sell/orders");
+  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("checkbox", { name: /Kofi/ }).uncheck();
+  expect(await fits(page)).toBe(true);
+  await db.query("select set_config('app.shop_id', $1, false)", [shop.id]);
+  await db.query("select move_order($1, 'ready_for_pickup', null)", [ids[2]]); // packed on another phone
+  await page.getByRole("button", { name: "Mark 2 packed" }).click();
+  await expect(page.getByRole("status")).toContainText("1 order marked packed. 1 had already changed");
+  await expect(page.locator(".list > a")).toHaveCount(1);
+  await page.getByRole("button", { name: "Search and filter" }).click();
+  await expect(page.getByRole("searchbox")).not.toBeFocused();
+  await page.getByRole("link", { name: "On the way" }).click();
+  await expect(page.locator(".list > a")).toHaveCount(2);
+  await page.getByRole("button", { name: "Search and filter" }).click();
+  await page.getByRole("searchbox").fill("Kofi");
+  await page.getByRole("button", { name: "Find" }).click();
+  await expect(page.getByRole("heading", { name: "“Kofi”" })).toBeVisible();
+  await db.end();
 });

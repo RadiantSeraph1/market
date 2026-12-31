@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { useState, type ReactNode } from "react";
 import { Form, Link, redirect } from "react-router";
 import { allowHit, currentUser } from "../../../server/auth/auth.ts";
+import { addresses, keepAddress } from "../../../server/auth/buyer.ts";
 import { ghanaPhone } from "../../../server/auth/phone.ts";
 import { cartPage, payPage, placeOrder, type Line } from "../../../server/orders/buy.ts";
 import { totals, type Method } from "../../../server/orders/quote.ts";
@@ -23,7 +24,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const shop = await requireShop(params.shop, request);
   const [cart, user] = await Promise.all([cartPage(shop.id, readCart(request)), currentUser(request.headers)]);
   if (!cart.lines.length || cart.lines.some((l) => !l.onSale || l.left < l.qty)) throw redirect(`/s/${shop.slug}/cart`);
-  return { slug: shop.slug, key: randomUUID(), open: !shop.preview && paymentsReady(), you: user && { name: user.name.includes("@") || user.email.startsWith(user.name) ? "" : user.name, email: user.email, phone: user.phone?.replace("+233", "0") ?? "" }, ...cart };
+  const saved = user ? (await addresses(user.id)).map((s) => ({ ...s, phone: s.phone.replace("+233", "0") })) : [];
+  return { saved, slug: shop.slug, key: randomUUID(), open: !shop.preview && paymentsReady(), you: user && { name: user.name.includes("@") || user.email.startsWith(user.name) ? "" : user.name, email: user.email, phone: user.phone?.replace("+233", "0") ?? "" }, ...cart };
 }
 
 const METHODS = ["pickup", "arrange_later", "delivery_paid"];
@@ -50,6 +52,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     if (r.problem === "SOLD_OUT") return bad<Bad>({ soldOut: { productId: r.line.productId, title: r.line.title, option: r.line.option, photo: r.line.photo } });
     return bad<Bad>({ problem: { EMPTY: "Your cart is empty.", CHANGED: "The seller just changed a price or delivery fee. Check the new total, then pay.", METHOD: "The seller no longer offers that. Choose again.", NO_PAYMENTS: "This shop can’t take payments yet. Message the seller.", PAUSED: "Buying is paused for a short while. Nothing has been charged. Try again soon.", TOO_MANY: "You have 3 orders here waiting for payment. Pay or cancel one first." }[r.problem] });
   }
+  if (user && f.get("save") === "yes" && method === "delivery_paid") await keepAddress(user.id, shop.id, zoneId, { name, phone: phone!, details: address }).catch((e) => console.error("could not save address:", e.message));
   const headers = { "Set-Cookie": cartCookie(shop.slug, []) };
   // If the payment company can't be reached the order still stands, and its page offers to try again.
   const next = await payPage(shop.id, r.orderId).catch((e) => { console.error("could not start payment:", e.message); return { stay: true as const }; });
@@ -66,10 +69,11 @@ function Way({ value, icon, title, text, cost, on, set, children }: { value: Met
   );
 }
 
-export default function Checkout({ loaderData: { slug, key, open, you, shop, pickup, zones, lines, itemsMinor }, actionData: a }: Route.ComponentProps) {
+export default function Checkout({ loaderData: { saved, slug, key, open, you, shop, pickup, zones, lines, itemsMinor }, actionData: a }: Route.ComponentProps) {
   const ways = [pickup && shop.allowPickup && "pickup", shop.allowArrangeLater && "arrange_later", zones.length && shop.allowPaidDelivery && "delivery_paid"].filter(Boolean) as Method[];
   const [method, set] = useState<Method | null>(ways.length === 1 ? ways[0]! : null);
-  const [zoneId, setZone] = useState("");
+  const zoneOf = (area: string) => zones.find((z) => z.name.toLowerCase() === area.toLowerCase())?.id;
+  const usable = saved.filter((s) => zoneOf(s.area)), [zoneId, setZone] = useState(usable[0] ? zoneOf(usable[0].area)! : ""), [house, setHouse] = useState(usable[0]?.details ?? "");
   const online = useOnline(), e = a?.errors ?? {};
   if (a?.soldOut) return <Gone slug={slug} item={a.soldOut} />;
   const t = totals(itemsMinor, zones.find((z) => z.id === zoneId)?.feeMinor ?? 0, method, shop.buyerPaysFee);
@@ -91,7 +95,9 @@ export default function Checkout({ loaderData: { slug, key, open, you, shop, pic
                     <option value="">Choose area</option>
                     {zones.map((z) => <option key={z.id} value={z.id}>{z.name}, {ghs(z.feeMinor)}</option>)}
                   </Field>
-                  <Field label="House, street or landmark" name="address" maxLength={200} autoComplete="street-address" error={e.address} />
+                  <Field label="House, street or landmark" name="address" maxLength={200} autoComplete="street-address" value={house} onChange={(ev) => setHouse(ev.currentTarget.value)} error={e.address} />
+                  {usable.length > 1 && <div className="saved">{usable.filter((s) => s.details !== house).map((s) => <button type="button" className="link" key={s.id} onClick={() => { setZone(zoneOf(s.area)!); setHouse(s.details); }}>Use {s.details}, {s.area}</button>)}</div>}
+                  {you && !usable.some((s) => s.details === house) && <label className="tick-line"><input type="checkbox" name="save" value="yes" /><span>Save this address for next time</span></label>}
                 </Way>
               )}
               {ways.includes("arrange_later") && (
@@ -103,8 +109,8 @@ export default function Checkout({ loaderData: { slug, key, open, you, shop, pic
             </div>
           </fieldset>
           <section className="stack"><h2>Who is it for?</h2>
-            <Field label="Name" name="name" autoComplete="name" maxLength={60} defaultValue={you?.name} error={e.name} />
-            <Field label="Phone number" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="024 123 4567" defaultValue={you?.phone} error={e.phone} hint="We text your order link here. No account needed." />
+            <Field label="Name" name="name" autoComplete="name" maxLength={60} defaultValue={you?.name || saved[0]?.name} error={e.name} />
+            <Field label="Phone number" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="024 123 4567" defaultValue={you?.phone || saved[0]?.phone} error={e.phone} hint="We text your order link here. No account needed." />
             <Field label="Email (optional)" name="email" type="email" autoComplete="email" defaultValue={you?.email} error={e.email} />
           </section>
           <Sums t={t} method={method} label="To pay now" />
