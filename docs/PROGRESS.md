@@ -2,20 +2,21 @@
 
 | Phase | Status | Notes |
 |---|---|---|
-| Plan | **Waiting for your review** | See [the plan](plan/README.md) |
-| A. Design | Not started | Needs decision 1 |
+| Plan | **Approved 2026-12-31** | See [the plan](plan/README.md) |
+| A. Design | **In progress** | Batch A1: buying flow and live-selling screens |
 | B. Shops, products, stock | Not started | |
 | C. Live collections and codes | Not started | |
-| D. Checkout and sandbox payments | Not started | Needs decisions 2–8 and a Paystack test account |
+| D. Checkout and sandbox payments | Not started | Needs a Paystack test account and Paystack's answers |
 | E. Platform console | Not started | |
-| F. PWA and pilot readiness | Not started | Needs decisions 9–12 |
+| F. PWA and pilot readiness | Not started | Needs decisions 10–12 |
 | G. APK and social | Not started | After the pilot |
 
 ## Decisions made
 
 | Date | Decision |
 |---|---|
-| 2026-12-31 | Working name: **DwaLive**. The web address is still open. The plan itself is not yet approved. |
+| 2026-12-31 | Working name: **DwaLive**. The web address is still open. |
+| 2026-12-31 | Plan approved, with the choices listed in [the plan](plan/README.md#decided-by-the-owner-31-december-2026). |
 
 ## Log
 

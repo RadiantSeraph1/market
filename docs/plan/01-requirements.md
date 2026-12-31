@@ -39,7 +39,7 @@ Your brief is the source of truth. **Phase** refers to [06 Milestones](06-milest
 ### Products and stock
 | ID | Requirement | Phase |
 |---|---|---|
-| S1 | Products with photos, size/colour variants, SKU, GHS price; draft, publish, unpublish, sold out, restock | B |
+| S1 | Products with photos, up to two kinds of option (size and colour by default; a seller can rename them, e.g. *Storage*), or none; SKU, GHS price; draft, publish, unpublish, sold out, restock | B |
 | S2 | Stock tracked per variant, with a permanent history of every change | B |
 | S3 | One-tap "sold offline"; it cannot take an item a buyer is currently paying for | B |
 | S4 | Low-stock alerts | B |
@@ -86,7 +86,15 @@ These are proposed targets, to be measured rather than assumed.
 
 **TikTok's built-in browser matters most.** Bio links open inside TikTok, not Chrome or Safari. That browser may block installation, keep separate cookies, and behave differently when returning from Paystack. It is a test target from Phase C.
 
-## Seller verification (open decision)
+## Banned products (draft)
+
+General goods are allowed. This draft needs your review, a lawyer's, and a check against Paystack's own list, which I have not been able to open.
+
+Medicines and supplements · alcohol, tobacco and vapes · drugs · weapons and ammunition · adult products · counterfeit or stolen goods · live animals and wildlife products · skin-bleaching products · fireworks and hazardous chemicals · money, gift cards, SIM cards and investments · gambling · ID documents · anything illegal in Ghana.
+
+Every product page has a **Report** link, and moderators can remove a listing at once.
+
+## Seller verification
 
 | Check | What it proves | Cost and effort | Drawbacks |
 |---|---|---|---|
@@ -96,6 +104,6 @@ These are proposed targets, to be measured rather than assumed.
 | Manual review | A person looked at the shop and socials | Roughly 10–15 minutes of staff time per seller (my estimate) | Does not scale past about 100 sellers without help |
 | Identity check | Matches an ID to a person | Paid service or staff time; price not researched | Sensitive data, legal duties, sellers drop out |
 
-**Recommendation:** email code, phone code and manual review for the pilot. The data model stores each check separately with its own state, so stronger checks can be added without rework. Nothing is enforced until you approve it.
+**Decided:** email code, phone code and manual review for the pilot. The data model stores each check separately with its own state, so stronger checks can be added without rework. Anything stronger needs your approval first.
 
 **Wording rule:** the interface may say "Phone confirmed". It must never say "Verified seller" on the strength of contact checks. Paystack's own identity checks still apply before real payouts and are separate from all of this.

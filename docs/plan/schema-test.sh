@@ -10,7 +10,7 @@ cat > $W/fix.sql <<'S'
 create function mkshop(s text) returns uuid language sql as $$ insert into shops(slug,name,city,area,status) values(s,s,'Accra','Osu','active') returning id $$;
 create function mkvar(s uuid, n int) returns uuid language plpgsql as $$ declare p uuid; v uuid; begin
  insert into products(shop_id,title,price_minor,status) values(s,'Dress',10000,'published') returning id into p;
- insert into variants(shop_id,product_id,size) values(s,p,'M') returning id into v; perform adjust_stock(v,n,'initial',null,null); return v; end $$;
+ insert into variants(shop_id,product_id,option1) values(s,p,'M') returning id into v; perform adjust_stock(v,n,'initial',null,null); return v; end $$;
 create function buy(s uuid, vs uuid[], n int) returns text language plpgsql as $$ declare o uuid; r text; begin
  insert into orders(shop_id,number,checkout_key,access_token_hash,buyer_name,buyer_phone_e164,method,contact_share_consent,items_minor,total_minor)
  values(s,gen_random_uuid()::text,gen_random_uuid(),sha256(gen_random_uuid()::text::bytea),'B','+233200000000','arrange_later',true,10000*n*cardinality(vs),10000*n*cardinality(vs)) returning id into o;

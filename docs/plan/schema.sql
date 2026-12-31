@@ -92,6 +92,7 @@ create table shops (
   allow_pickup boolean not null default false,
   allow_arrange_later boolean not null default true,
   allow_paid_delivery boolean not null default false,
+  buyer_pays_fee boolean not null default false,  -- each seller chooses; copied into orders.buyer_fee_minor
   suspended_reason text,
   created_at timestamptz not null default now()
 );
@@ -150,6 +151,8 @@ create table products (
   title text not null, description text,
   status product_status not null default 'draft',
   price_minor bigint not null check (price_minor > 0),
+  option1_label text not null default 'Size',     -- general goods may need e.g. 'Storage'
+  option2_label text not null default 'Colour',
   created_at timestamptz not null default now(),
   unique (shop_id, id)
 );
@@ -163,7 +166,7 @@ create table product_images (
 create table variants (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null, product_id uuid not null,
-  sku text, size text, colour text,
+  sku text, option1 text, option2 text,           -- both null for a product without options
   price_minor bigint check (price_minor > 0),     -- null: use product price
   on_hand int not null default 0,
   reserved int not null default 0,
@@ -171,7 +174,7 @@ create table variants (
   low_stock_at int not null default 2,
   check (reserved >= 0), check (on_hand >= reserved),   -- the database itself refuses an oversell
   unique (shop_id, id), unique (shop_id, sku),
-  unique nulls not distinct (product_id, size, colour),
+  unique nulls not distinct (product_id, option1, option2),
   foreign key (shop_id, product_id) references products(shop_id, id)
 );
 create table inventory_ledger (                   -- append-only
@@ -251,7 +254,7 @@ create index on orders (buyer_user_id) where buyer_user_id is not null;
 create table order_items (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null, order_id uuid not null, variant_id uuid not null,
-  title text not null, size text, colour text, live_code text,   -- snapshots
+  title text not null, option1 text, option2 text, live_code text,   -- snapshots
   unit_price_minor bigint not null check (unit_price_minor > 0),
   qty int not null check (qty between 1 and 100),
   unique (order_id, variant_id),
@@ -583,11 +586,11 @@ create policy tenant   on shops to app_tenant   using (id = current_shop()) with
 create policy platform on shops to app_platform using (true) with check (true);
 grant select on shops to app_tenant;
 grant update (name, public_phone_e164, public_email, whatsapp_e164, city, area, about, logo_key, theme,
-              returns_policy, delivery_policy, allow_pickup, allow_arrange_later, allow_paid_delivery) on shops to app_tenant;
+              returns_policy, delivery_policy, allow_pickup, allow_arrange_later, allow_paid_delivery, buyer_pays_fee) on shops to app_tenant;
 grant select (id, shop_id, provider, mode, environment, status, provider_ref, display_last4, changed_at) on payment_accounts to app_tenant;
 -- Column lists: a tenant request cannot set stock, payment status, approval or fees, even through a bug.
-grant insert (id, shop_id, product_id, sku, size, colour, price_minor, active, low_stock_at) on variants to app_tenant;
-grant update (sku, size, colour, price_minor, active, low_stock_at) on variants to app_tenant;
+grant insert (id, shop_id, product_id, sku, option1, option2, price_minor, active, low_stock_at) on variants to app_tenant;
+grant update (sku, option1, option2, price_minor, active, low_stock_at) on variants to app_tenant;
 grant insert (id, shop_id, number, checkout_key, access_token_hash, buyer_user_id, buyer_name, buyer_phone_e164, buyer_email,
               live_sale_id, method, pickup_location_id, delivery_zone_id, delivery_snapshot, contact_share_consent,
               items_minor, delivery_minor, buyer_fee_minor, total_minor) on orders to app_tenant;

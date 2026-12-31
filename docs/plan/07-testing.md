@@ -44,7 +44,7 @@ Browser simulation is not a real iPhone. Someone will need to run the short phon
 
 **Payment:** success, failure, retry · duplicate, late, missing and out-of-order webhooks · bad signature · wrong amount, currency, account or mode · two payments, one order · Paystack down at start and at verification · app restarted mid-payment · partial, full, repeated and failed refunds.
 
-**Delivery:** all three options, each checked for amount charged, receipt wording and seller screen · unsupported area · fee changed during checkout · attempt to change option after ordering.
+**Delivery:** all three options, each checked for amount charged, receipt wording and seller screen · unsupported area · delivery fee changed during checkout · payment-fee rule changed during checkout, and both rules checked to the pesewa · attempt to change option after ordering.
 
 **Buyers:** guest from start to finish · registered buyer · claiming a past order with the right and wrong phone · guessing order numbers and links · lost link re-sent only to the original contact.
 

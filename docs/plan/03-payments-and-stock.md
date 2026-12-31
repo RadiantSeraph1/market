@@ -60,7 +60,7 @@ stateDiagram-v2
   Confirmed --> Completed: collected or delivered
 ```
 
-`NeedsDecision` is an order that is paid with its stock marked *conflict*, plus an open reconciliation case. The seller either restocks and fulfils it, or it is refunded. If the buyer wants a different item, that is a refund plus a new order, so paid orders are never edited.
+`NeedsDecision` is an order that is paid with its stock marked *conflict*, plus an open reconciliation case. The seller either restocks and fulfils it within 24 hours, or finance refunds it. If the buyer wants a different item, that is a refund plus a new order, so paid orders are never edited.
 
 ## When a reservation runs out
 
@@ -104,11 +104,25 @@ We never say a courier is booked.
 
 ## Settlement
 
-With decision 2(a), each payment names the seller's subaccount, the platform's share is zero, and `bearer: subaccount` makes the seller bear Paystack's fee. On GHS 100, Paystack takes GHS 1.95 and the seller receives GHS 98.05, normally the next working day. The fee shown to sellers is the figure Paystack reports, not our estimate.
+Each payment names the seller's subaccount, the platform's share is zero, and `bearer: subaccount` makes the seller bear Paystack's fee. On GHS 100, Paystack takes GHS 1.95 and the seller receives GHS 98.05, normally the next working day. The fee shown to sellers is the figure Paystack reports, not our estimate.
 
 - Paystack holds the **first payout** to a new or changed subaccount until we confirm it. That becomes a finance checklist item with a call-back to the seller's known number.
 - Payout changes need a fresh login code, a request and a second person's approval, and trigger a message to the old contact.
 - Paystack rounds and reports settlements itself. We import and compare them daily, and any difference opens a case.
+
+### Who pays the payment fee
+
+Each seller picks one rule for their whole shop; new shops start on **seller pays**.
+
+| | Buyer pays | Paystack takes | Seller receives |
+|---|---:|---:|---:|
+| Seller pays the fee | GHS 100.00 | GHS 1.95 | GHS 98.05 |
+| Buyer pays the fee | GHS 101.99 | GHS 1.99 | GHS 100.00 |
+
+- The fee is worked out on the full amount paid, which is why it is GHS 1.99 and not GHS 1.95.
+- When the buyer pays it, the product page says so and checkout shows it as its own line **before** payment. It is never a surprise on Paystack's page.
+- Changing the setting affects new orders only.
+- Our calculation is an estimate rounded up to a whole pesewa; the amount Paystack reports is what goes in the accounts.
 
 **Regulation.** Bank of Ghana Notice BG/GOV/SEC/2026/43 (6 November 2026) says merchant money must stay in the payment provider's settlement account until paid to the merchant. That duty falls on Paystack, and this design keeps us outside the money flow. I read the notice but this is not legal advice; Paystack's written approval and a lawyer's view are both needed before live payments. [Notice](https://www.bog.gov.gh/wp-content/uploads/2026/11/Notice-No.43-MANAGEMENT-OF-MERCHANT-COLLECTION-FUNDS-BY-SETTLEMENT-BANKS-AND-PAYMENT-SERVICE-PROVIDERS.pdf)
 

@@ -9,7 +9,7 @@ Each phase ends with a preview, an updated [progress register](../PROGRESS.md) a
 | A. Design | 1–2 hours | Your review; seller interviews (about a week) |
 | B. Shops, products, stock | 3–5 hours | Review |
 | C. Live collections and codes | 2–3 hours | Review; one seller's real phone |
-| D. Checkout and sandbox payments | 4–6 hours | Paystack test account; decisions 2–8 |
+| D. Checkout and sandbox payments | 4–6 hours | Paystack test account and answers |
 | E. Platform console | 3–5 hours | Review |
 | F. PWA, testing, pilot readiness | 3–4 hours | Real phones, hosting approval, Paystack live approval, data registration, lawyer |
 | G. APK and social (optional) | 1–2 hours for the APK | Pilot results; Google and TikTok approvals |
@@ -60,7 +60,7 @@ Start the Paystack questions **during Phase A**. They are the likeliest cause of
 
 ## D. Checkout, payments and orders
 **Delivers:** cart; three delivery options; reservations; Paystack test integration; verification and reconciliation worker; order tracking; buyer accounts; seller order workflow; packing lists; refund requests.
-**Depends on:** C; decisions 2–8; a Paystack **test** account you own.
+**Depends on:** C; Paystack's answers; a Paystack **test** account you own.
 **Accepted when:**
 - Every case in [07 Testing](07-testing.md) under stock, payment and delivery passes.
 - 100 buyers competing for one item produce one paid order and 99 clear "sold out" messages.
@@ -82,7 +82,7 @@ Start the Paystack questions **during Phase A**. They are the likeliest cause of
 
 ## F. Installable app, quality and pilot readiness
 **Delivers:** install support and offline behaviour; accessibility and speed work; full end-to-end suite; load test; security review; backups with a rehearsed restore; monitoring; support, refund and incident guides.
-**Depends on:** E; decisions 9–12.
+**Depends on:** E; decisions 10–12.
 **Accepted when:**
 - Quality targets in [01 Requirements](01-requirements.md#quality-targets) are met on real phones.
 - Turning off data at any point in checkout never causes a double charge or a false "paid".
