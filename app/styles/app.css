@@ -400,3 +400,7 @@ label.row{cursor:pointer}label.row input{width:24px;height:24px;accent-color:var
 }
 .up h2:focus{outline:0}
 @media (min-width:900px){.sell .main>.row.sb{max-width:640px}}
+
+/* test version only */
+.trial{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 var(--g);background:var(--shade);color:#fff;font-size:14px}.trial a{min-height:40px;display:flex;align-items:center;font-weight:680;text-decoration:underline;text-underline-offset:3px;flex:none}
+[data-to] .inline{overflow-wrap:anywhere}

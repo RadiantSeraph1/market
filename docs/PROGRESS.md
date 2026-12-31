@@ -32,6 +32,7 @@
 | 2026-12-31 | Batch E built: the console, refunds, buyer problems, item reports. |
 | 2026-12-31 | Buyer accounts, front page and installable app built. Backup restored to a separate database with matching totals. |
 | 2026-12-31 | From the owner's "6 fixes for a messy app" video: one filter button, orders ticked and packed together, one round add button, staff actions behind "More". |
+| 2026-12-31 | Owner approved a private test version. Rehearsing it found that every form would have been refused behind a web host; fixed with our own small web server. |
 
 ## Measured on 2026-12-31, on the build machine
 

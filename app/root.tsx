@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation } from "react-router";
+import { Link, Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation, useRouteLoaderData } from "react-router";
+import { testSite } from "../server/practice.ts";
 import type { Route } from "./+types/root";
 import "./lib/install";
 import "./styles/app.css";
@@ -23,7 +24,11 @@ export const middleware: Route.MiddlewareFunction[] = [
   },
 ];
 
+export const loader = () => ({ test: testSite() });
+export const shouldRevalidate = () => false;
+
 export function Layout({ children }: { children: ReactNode }) {
+  const test = (useRouteLoaderData("root") as { test: boolean } | undefined)?.test;
   const [, area, shop] = useLocation().pathname.split("/");
   return (
     <html lang="en">
@@ -38,6 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Links />
       </head>
       <body>
+        {test && <div className="trial no-print"><span>Test version. Nothing here is real.</span><Link to="/dev/inbox">Codes and texts</Link></div>}
         {children}
         <ScrollRestoration />
         <Scripts />

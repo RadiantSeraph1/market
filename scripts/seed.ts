@@ -1,10 +1,11 @@
-// Fills a LOCAL database with an invented shop, using the stand-in photos from docs/design.
+// Fills a local database, or the test site's, with an invented shop, using the stand-in photos from docs/design.
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { testSite } from "../server/practice.ts";
 import { savePhoto } from "../server/media/store.ts";
 
 const url = process.env.OWNER_DATABASE_URL ?? "";
-if (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("Sample data is for a local database only");
+if (!testSite() && (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost"].includes(new URL(url).hostname))) throw new Error("Sample data is for a local database or the test site only");
 
 type P = [photo: number, title: string, price: number, label: string, stock: Record<string, number>];
 const ITEMS: P[] = [
@@ -66,3 +67,4 @@ if (!(await one("select id from pickup_locations where shop_id = $1", [s]))) {
   await db.query("insert into delivery_zones (shop_id, name, fee_minor) values ($1,'Osu and Labone',1500),($1,'Madina and Adenta',2500),($1,'Tema',3000)", [s]);
 }
 await db.end();
+process.exit(0);

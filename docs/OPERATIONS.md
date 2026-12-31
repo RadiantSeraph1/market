@@ -1,6 +1,15 @@
 # Running DwaLive
 
-For whoever runs the servers. Nothing here has been done yet: the platform is not hosted, and hosting it needs the owner's approval.
+For whoever runs the servers. The real platform is not hosted yet, and hosting it needs the owner's approval.
+
+## The test version
+
+`render.yaml` describes a private copy on Render's free plan, in Frankfurt. It holds invented data, uses the pretend payment page, and shows every code and text at `/dev/inbox`. The whole site sits behind a passcode (`TEST_SITE_CODE`, kept in Render, never here). Never put real people's details in it.
+
+- It updates itself when this branch passes its checks.
+- It sleeps after 15 minutes without a visitor. The next visit takes about a minute.
+- Its free database expires on 30 January 2027. Everything in it is invented, so a new one can simply be made.
+- The console owner is `owner@example.com`; its code appears in the inbox.
 
 ## Before the first real server
 
@@ -20,6 +29,7 @@ For whoever runs the servers. Nothing here has been done yet: the platform is no
 - Four database logins, one for each job, each with its own password: `dwalive_web`, `dwalive_auth`, `dwalive_platform` (worker), `dwalive_staff` (console). `scripts/dev-db.sh roles` shows what each belongs to.
 - `OWNER_DATABASE_URL` is for migrations and backups only. Never give it to the website or the worker.
 - `AUTH_SECRET`: long and random. Changing it signs everyone out, breaks old order links **and unlocks nobody's authenticator app**, so staff would need their second step reset. Keep a sealed copy.
+- `BEHIND_PROXY=1`: needed wherever the host handles https for us. Without it every form is refused.
 - `STAFF_HOST`: the only address the console answers on.
 - `TRUSTED_IP_HEADER`: the header in which the host reports the visitor's address. Without it, limits count by phone and email only.
 

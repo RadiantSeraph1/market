@@ -1,4 +1,4 @@
-import { isLocal } from "../config.ts";
+import { practice } from "../practice.ts";
 import { local } from "./local.ts";
 import { paystack } from "./paystack.ts";
 
@@ -23,7 +23,7 @@ export interface Provider {
 
 export function provider(): Provider {
   const which = process.env.PAYMENTS;
-  if (which === "local" && isLocal()) return local;
+  if (which === "local" && practice()) return local;
   if (which === "paystack") return paystack();
   throw new Error("No payment provider is connected");
 }

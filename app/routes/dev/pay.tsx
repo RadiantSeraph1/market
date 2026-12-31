@@ -1,13 +1,13 @@
 import { data, Form, redirect } from "react-router";
-import { isLocal } from "../../../server/config.ts";
+import { practice } from "../../../server/practice.ts";
 import { readLocal, saveLocal } from "../../../server/payments/local.ts";
 import { Bar, Send } from "~/components/parts";
 import { ghs } from "~/money";
 import type { Route } from "./+types/pay";
 
-/** Stands in for Paystack's own page, on this machine only. No money exists here. */
+/** Stands in for Paystack's own page, on this machine and the test site. No money exists here. */
 async function need(ref: string) {
-  const p = isLocal() && process.env.PAYMENTS === "local" ? await readLocal(ref).catch(() => null) : null;
+  const p = practice() && process.env.PAYMENTS === "local" ? await readLocal(ref).catch(() => null) : null;
   if (!p) throw data("page", { status: 404 });
   return p;
 }

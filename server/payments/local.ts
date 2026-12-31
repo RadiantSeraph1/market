@@ -1,18 +1,12 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { getFile, putFile } from "../practice.ts";
 import type { Check, Provider, Start } from "./provider.ts";
 
-/** A stand-in for the payment company on this machine only. Each payment is a small file both the website and the worker can read. */
+/** A stand-in for the payment company on this machine and the test site. Each payment is a small file both the website and the worker can read. */
 type Saved = Start & { state: Check["state"] };
 const DIR = ".data/payments";
 const path = (ref: string) => { if (!/^[\w-]+$/.test(ref)) throw new Error("bad reference"); return `${DIR}/${ref}.json`; };
-export const readLocal = async (ref: string): Promise<Saved | null> => JSON.parse(await readFile(path(ref), "utf8").catch(() => "null"));
-export async function saveLocal(s: Saved) {
-  await mkdir(DIR, { recursive: true });
-  const tmp = `${path(s.reference)}.${randomUUID()}`;
-  await writeFile(tmp, JSON.stringify(s));
-  await rename(tmp, path(s.reference));
-}
+export const readLocal = async (ref: string): Promise<Saved | null> => JSON.parse((await getFile(path(ref)))?.toString() ?? "null");
+export const saveLocal = (s: Saved) => putFile(path(s.reference), JSON.stringify(s));
 export const local: Provider = {
   name: "local",
   environment: "test",
