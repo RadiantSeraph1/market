@@ -25,3 +25,4 @@
 | 2026-12-31 | Plan written. Proposed schema tested on a local PostgreSQL 16; no application code, deployment or paid service. |
 | 2026-12-31 | Owner approved the plan and made the first decisions. Batch A1 prototype built. |
 | 2026-12-31 | Owner said the first look felt AI-generated. All 27 screens redesigned around real photos and large live codes. |
+| 2026-12-31 | Prototype revised using the owner's design skills (MengTo/Skills: `no-ai-design-slop`, `audit-ai-design-slop`) and ideas from a reference video the owner sent. |

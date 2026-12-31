@@ -88,10 +88,14 @@ Sensitive actions show exactly what will happen ("Refund GHS 120.00 to buyer of 
 To be drawn in Phase A for your approval; this is the starting point.
 
 - **The code is the signature.** Each product code is set very large in kiosk-sign lettering, over the photo of the item. It looks the same on the shop page, the helper screen, the code sheet and the packing list. It is what the seller says and the buyer looks for.
-- **Photos do the selling.** They run the full width of the phone, with square corners and thin gaps. Sellers see the item's photo on every order, not only a number.
-- **Sobolo red** (`#8c0d3c`) for main actions and big moments, with blush, white and black. Green only for paid or done, amber only for warnings. It is much darker than the reds, yellows and blues of the mobile networks, so nobody mistakes us for MoMo.
+- **Photos do the selling.** They run the full width of the phone, with square corners and thin gaps. Order cards, sheets and the floating menu are rounded, because they sit above the page. Sellers see the item's photo on every order, not only a number.
+- **Sobolo red** (`#8c0d3c`) for main actions and big moments, with blush, white and black. Green only for paid or done, amber for warnings, burnt orange for errors and sold out. It is much darker than the reds, yellows and blues of the mobile networks, so nobody mistakes us for MoMo.
 - **Status is never colour alone.** Every status has a word and an icon.
 - **Type:** Bowlby One for codes and a few large words; Hanken Grotesk for everything else. Together about 45 KB, downloaded once.
 - **The code box stays at the bottom** of the shop page, where a thumb reaches it.
 - **Wording:** short, plain English. "Paid", "Pack this", "Sold offline". Prices always "GHS 120.00".
-- **Movement:** only the spotlight change, and off when the phone asks for reduced motion.
+- **Headlines say what is happening:** "3 paid orders to pack, and 1 to decide." Then the seller sees the orders as photo cards to swipe, with a strip of names that follows, and one "Needs you" list.
+- **The seller menu floats.** It shrinks to icons while scrolling down and returns when scrolling up.
+- **Sheets for sensitive actions.** Ending a live or asking for a refund slides up a sheet that says what will happen first.
+- **Item photos stay clear.** On an item's own page the code, name and price sit below the photo, not over it.
+- **Movement explains something:** the tapped photo grows into its page, sheets slide up, the live code changes. All of it is off when the phone asks for reduced motion.

@@ -11,7 +11,7 @@ js = (H / "screens.js").read_text().replace("__ICONS__", json.dumps(icons)).repl
 html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DwaLive prototype</title><style>{css}</style></head><body>
-<div id="stage"><main id="frame"><div id="app" style="display:contents"></div><div id="toast" role="status" aria-live="polite"></div></main>
+<div id="stage"><main id="frame"><div id="app" style="display:contents"></div><div id="sheet"></div><div id="toast" role="status" aria-live="polite"></div></main>
 <aside id="panel" aria-label="Preview controls"></aside></div><button id="open" type="button">Prototype controls: buyer, seller and more</button>
 <script>{js}</script></body></html>"""
 (H.parent / "prototype.html").write_text(html)

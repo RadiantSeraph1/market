@@ -8,7 +8,7 @@
 | A2 | Seller sign-up and shop setup, delivery and policy settings, buyer account, landing page | Next |
 | A3 | Platform console: overview, sellers, orders, reconciliation, refunds, disputes, staff, audit | After A2 |
 
-Checked in a browser at 320, 360 and 430 pixels wide: no sideways scrolling, tap targets at least 44 pixels, text contrast at least 4.5 to 1 on plain backgrounds. Text over photos has a dark shade behind it and was checked by eye only. Not yet tried on real phones or inside TikTok's browser.
+Checked in a browser at 320, 360 and 430 pixels wide: no sideways scrolling, tap targets at least 44 pixels, text contrast at least 4.5 to 1 on plain backgrounds. White text and icons over photos were measured against the sample photos on the shop, item and helper screens at 320 and 390 pixels; other photo screens were checked by eye. Sellers' own photos will vary. Not yet tried on real phones or inside TikTok's browser.
 
 ## Changing it
 
