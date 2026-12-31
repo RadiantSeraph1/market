@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { Check, Provider, Start } from "./provider.ts";
 
@@ -8,7 +9,7 @@ const path = (ref: string) => { if (!/^[\w-]+$/.test(ref)) throw new Error("bad 
 export const readLocal = async (ref: string): Promise<Saved | null> => JSON.parse(await readFile(path(ref), "utf8").catch(() => "null"));
 export async function saveLocal(s: Saved) {
   await mkdir(DIR, { recursive: true });
-  const tmp = `${path(s.reference)}.${process.pid}`;
+  const tmp = `${path(s.reference)}.${randomUUID()}`;
   await writeFile(tmp, JSON.stringify(s));
   await rename(tmp, path(s.reference));
 }

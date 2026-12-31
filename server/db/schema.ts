@@ -235,30 +235,6 @@ export const inventoryLedger = pgTable("inventory_ledger", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
-export const payments = pgTable("payments", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	shopId: uuid("shop_id").notNull(),
-	orderId: uuid("order_id").notNull(),
-	provider: text().notNull(),
-	environment: text().notNull(),
-	reference: text().notNull(),
-	providerTxnId: text("provider_txn_id"),
-	providerAccountRef: text("provider_account_ref").notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
-	currency: text().default('GHS').notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	platformFeeMinor: bigint("platform_fee_minor", { mode: "number" }).default(0).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	providerFeeMinor: bigint("provider_fee_minor", { mode: "number" }),
-	channel: text(),
-	status: attemptStatus().default('created').notNull(),
-	applied: boolean().default(false).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
-	checkoutUrl: text("checkout_url"),
-});
-
 export const refunds = pgTable("refunds", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
@@ -367,6 +343,31 @@ export const orders = pgTable("orders", {
 	extended: boolean().default(false).notNull(),
 	nextCheckAt: timestamp("next_check_at", { withTimezone: true, mode: 'string' }),
 	checks: integer().default(0).notNull(),
+});
+
+export const payments = pgTable("payments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	shopId: uuid("shop_id").notNull(),
+	orderId: uuid("order_id").notNull(),
+	provider: text().notNull(),
+	environment: text().notNull(),
+	reference: text().notNull(),
+	providerTxnId: text("provider_txn_id"),
+	providerAccountRef: text("provider_account_ref").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+	currency: text().default('GHS').notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	platformFeeMinor: bigint("platform_fee_minor", { mode: "number" }).default(0).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	providerFeeMinor: bigint("provider_fee_minor", { mode: "number" }),
+	channel: text(),
+	status: attemptStatus().default('created').notNull(),
+	applied: boolean().default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
+	checkoutUrl: text("checkout_url"),
+	startedAt: timestamp("started_at", { withTimezone: true, mode: 'string' }),
 });
 
 export const productImages = pgTable("product_images", {

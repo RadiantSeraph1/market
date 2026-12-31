@@ -116,34 +116,47 @@ export async function nudge(reference: string) {
   await db().execute(sql`select note_payment(${provider().name}, ${createHash("sha256").update(`look:${reference}:${slot}`).digest()}, 'look', ${reference}, '{}')`);
 }
 
+/** Longer than the provider call may take, so a slow answer is never mistaken for a lost one. */
+const OPENING = "30 seconds";
 type Step = { go: string } | { stay: true };
 /** The address of the provider's page for this order. Asks about the last attempt first, so a buyer is not sent to pay twice. */
 export async function payPage(shopId: string, orderId: string): Promise<Step> {
-  const pay = provider();
-  for (let tries = 0; tries < 2; tries++) {
+  const pay = provider(), end = Date.now() + 12_000;
+  while (Date.now() < end) {
     const found = await withShop(shopId, async (tx) => {
       const [o] = (await tx.execute<{ number: string; email: string | null; key: string }>(sql`
         select number, buyer_email as email, checkout_key as key from orders where id = ${orderId} and payment_status = 'pending' and stock = 'reserved' and reserved_until > now()`)).rows;
       if (!o) return null;
-      const [p] = (await tx.execute<{ id: string; reference: string; url: string | null; account: string; amount: string }>(sql`
-        select id, reference, checkout_url as url, provider_account_ref as account, amount_minor as amount from payments where order_id = ${orderId} order by created_at desc limit 1`)).rows;
+      const [p] = (await tx.execute<{ id: string; reference: string; url: string | null; account: string; amount: string; opening: boolean }>(sql`
+        select id, reference, checkout_url as url, provider_account_ref as account, amount_minor as amount, coalesce(started_at > now() - ${OPENING}::interval, false) as opening
+        from payments where order_id = ${orderId} order by created_at desc limit 1`)).rows;
       return p ? { o, p } : null;
     });
     if (!found) return { stay: true };
     const { o, p } = found;
+    // Another tap is opening this payment right now: wait for its page rather than opening a second one.
+    if (p.opening && !p.url) { await new Promise((r) => setTimeout(r, 150)); continue; }
     const is = await pay.check(p.reference);
     if (is.state === "success") { await nudge(p.reference); return { stay: true }; }
     if (is.state === "missing") {
-      const url = await pay.start({ reference: p.reference, amountMinor: Number(p.amount), account: p.account, orderNumber: o.number, returnUrl: orderUrl(o.key), email: o.email ?? `${o.number.toLowerCase()}@${process.env.PAYMENT_EMAIL_DOMAIN ?? new URL(appUrl()).hostname}` });
-      await withShop(shopId, (tx) => tx.update(payments).set({ checkoutUrl: url }).where(eq(payments.id, p.id)));
-      return { go: url };
+      const [mine] = await withShop(shopId, async (tx) => (await tx.execute(sql`
+        update payments set started_at = now() where id = ${p.id} and checkout_url is null and (started_at is null or started_at <= now() - ${OPENING}::interval) returning id`)).rows);
+      if (!mine) continue;
+      try {
+        const url = await pay.start({ reference: p.reference, amountMinor: Number(p.amount), account: p.account, orderNumber: o.number, returnUrl: orderUrl(o.key), email: o.email ?? `${o.number.toLowerCase()}@${process.env.PAYMENT_EMAIL_DOMAIN ?? new URL(appUrl()).hostname}` });
+        await withShop(shopId, (tx) => tx.update(payments).set({ checkoutUrl: url }).where(eq(payments.id, p.id)));
+        return { go: url };
+      } catch (e) {
+        await withShop(shopId, (tx) => tx.execute(sql`update payments set started_at = null where id = ${p.id}`));
+        throw e;
+      }
     }
     if (is.state !== "failed" && p.url) return { go: p.url };
-    // That attempt is over. The order row is locked so two taps make one new attempt, not two.
+    // That attempt is over, or its page was lost before any buyer saw it. The lock makes two taps add one new attempt, not two.
     await withShop(shopId, async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${orderId}))`);
-      const [last] = (await tx.execute<{ id: string }>(sql`select id from payments where order_id = ${orderId} order by created_at desc limit 1`)).rows;
-      if (last!.id === p.id) await newAttempt(tx, shopId, orderId, Number(p.amount), p.account, pay);
+      const [last] = (await tx.execute<{ id: string; used: boolean }>(sql`select id, checkout_url is not null or coalesce(started_at > now() - ${OPENING}::interval, false) as used from payments where order_id = ${orderId} order by created_at desc limit 1`)).rows;
+      if (last!.id === p.id && (is.state === "failed" || !last!.used)) await newAttempt(tx, shopId, orderId, Number(p.amount), p.account, pay);
     });
   }
   return { stay: true };

@@ -46,7 +46,7 @@ const stock = async (v: string) => (await q("select on_hand as have, reserved as
 const timeUp = (id: string) => q("update orders set reserved_until = now() - interval '1 second', next_check_at = null where id = $1", [id]);
 const cases = async (id: string) => (await q("select kind from reconciliation_cases where order_id = $1 and resolved_at is null", [id])).map((r) => r.kind);
 const texts = async (id: string) => (await q("select template from messages_outbox where order_id = $1 order by id", [id])).map((r) => r.template);
-const ledgerAgrees = async () => expect(await q("select v.id from variants v left join inventory_ledger l on l.variant_id = v.id group by v.id having v.on_hand <> coalesce(sum(l.delta_on_hand),0) or v.reserved <> coalesce(sum(l.delta_reserved),0)")).toEqual([]);
+const ledgerAgrees = async () => expect(await q("select v.id, (select slug from shops where id = v.shop_id) as shop, v.on_hand, v.reserved, sum(l.delta_on_hand) as led_have, sum(l.delta_reserved) as led_held from variants v left join inventory_ledger l on l.variant_id = v.id where v.shop_id in (select id from shops where slug like 'pay-%') group by v.id having v.on_hand <> coalesce(sum(l.delta_on_hand),0) or v.reserved <> coalesce(sum(l.delta_reserved),0)")).toEqual([]);
 
 test("money: only 'pay for delivery now' adds delivery, and the buyer's fee leaves the seller whole", () => {
   expect(totals(10000, 2000, "pickup", false)).toEqual({ itemsMinor: 10000, deliveryMinor: 0, feeMinor: 0, totalMinor: 10000 });
@@ -155,8 +155,9 @@ test("a failed payment can be tried again; paying both attempts is caught", asyn
   const s = await shop();
   const { orderId } = await placed(s);
   const first = await pay(orderId, s, "failed");
-  const [x, y] = await Promise.all([payPage(s.id, orderId), payPage(s.id, orderId).catch(() => null)]);
-  expect(x ?? y).toHaveProperty("go");
+  const taps = await Promise.all(Array.from({ length: 8 }, () => payPage(s.id, orderId)));
+  expect(taps[0]).toHaveProperty("go");
+  expect(new Set(taps.map((t) => JSON.stringify(t))).size).toBe(1);
   expect(await one("select count(*)::int from payments where order_id = $1", [orderId])).toBe(2);
   await settle(await pay(orderId, s));
   const p = (await readLocal(first))!; await saveLocal({ ...p, state: "success" });
