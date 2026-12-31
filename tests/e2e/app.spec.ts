@@ -38,6 +38,7 @@ test("a buyer’s account: saved address, order history, and adding a guest orde
   await page.getByLabel("Phone you used").fill(`024${n}`);
   await page.getByRole("button", { name: "Text me a code" }).click();
   await expect(page.getByLabel("Code we texted you")).toBeVisible();
+  await page.reload();
   await page.getByLabel("Code we texted you").fill(codeFor(`+23324${n}`));
   await page.getByRole("button", { name: "Add my orders" }).click();
   await expect(page.getByText("Added 1 order.")).toBeVisible();

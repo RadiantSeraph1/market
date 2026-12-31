@@ -1,33 +1,36 @@
-import { Form, Link, redirect } from "react-router";
+import { data, Form, Link, redirect } from "react-router";
 import { currentUser, sendEmailCode, signInWithCode } from "../../../server/auth/auth.ts";
 import { Bar, Field, Send } from "~/components/parts";
 import { text } from "~/lib/form";
 import { allowVisitor, bad, safeNext, withCookies } from "~/lib/seller.server";
+import { waiting } from "~/lib/waiting.server";
 import type { Route } from "./+types/sign-in";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const u = new URL(request.url), buying = u.pathname.startsWith("/account"), next = safeNext(u.searchParams.get("next") ?? (buying ? "/account" : null));
   if (await currentUser(request.headers)) throw redirect(next);
-  return { next, buying };
+  return { next, buying, sentTo: await waiting("email").read(request) };
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const f = await request.formData();
+  const f = await request.formData(), wait = waiting("email");
+  if (f.get("do") === "change") return data(null, { headers: { "Set-Cookie": await wait.clear() } });
   const email = text(f, "email", 200).toLowerCase(), code = text(f, "code", 12).replace(/\D/g, "");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad({ step: "email" as const, email, error: "Check this email address" });
   if (f.get("do") === "verify") {
     const r = await signInWithCode(email, code, request.headers);
-    if ("cookies" in r) return withCookies(safeNext(f.get("next")), r.cookies);
+    if ("cookies" in r) return withCookies(safeNext(f.get("next")), [...r.cookies, await wait.clear()]);
     return bad({ step: "code" as const, email, error: r.problem === "too-many" ? "Too many tries. Wait an hour, then ask for a new code." : "That code is wrong or has run out. Check it, or send a new one." });
   }
   const problem = (await allowVisitor(request, "email-code-ip", 20, 60)) ? await sendEmailCode(email, request.headers) : "too-many";
   if (problem) return bad({ step: "email" as const, email, error: "Too many codes for now. Try again in an hour." });
-  return { step: "code" as const, email, error: undefined };
+  return data({ step: "code" as const, email, error: undefined }, await wait.set(email));
 }
 
 export const meta = () => [{ title: "Sign in, DwaLive" }];
 
-export default function SignIn({ loaderData: { next, buying }, actionData: a }: Route.ComponentProps) {
+export default function SignIn({ loaderData: { next, buying, sentTo }, actionData }: Route.ComponentProps) {
+  const a = actionData ?? (sentTo ? { step: "code" as const, email: sentTo, error: undefined } : null);
   return (
     <div className="solo">
       <Bar title="DwaLive"><Link className="link" to="/">Home</Link></Bar>
@@ -41,6 +44,7 @@ export default function SignIn({ loaderData: { next, buying }, actionData: a }: 
               <Send name="do" value="verify">Continue</Send>
             </Form>
             <Form method="post"><input type="hidden" name="email" value={a.email} /><Send className="link" name="do" value="send">Send a new code</Send></Form>
+            <Form method="post"><Send className="link" name="do" value="change">Use a different email</Send></Form>
           </>
         ) : (
           <>

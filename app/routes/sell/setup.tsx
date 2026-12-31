@@ -1,4 +1,4 @@
-import { Form, Link, redirect } from "react-router";
+import { data, Form, redirect } from "react-router";
 import { confirmPhone, sendPhoneCode } from "../../../server/auth/auth.ts";
 import { ghanaPhone, showPhone } from "../../../server/auth/phone.ts";
 import { createShop, shopOf, shopSettings } from "../../../server/shops/manage.ts";
@@ -7,22 +7,27 @@ import { ShopNameFields } from "~/components/shop-name";
 import { text, type Errors } from "~/lib/form";
 import { bad, requireUser } from "~/lib/seller.server";
 import { host, readShopName, slugErrors } from "~/lib/shop-form.server";
+import { waiting } from "~/lib/waiting.server";
 import type { Route } from "./+types/setup";
 
 /** Setting up a shop. Each step is saved, so opening this page again continues where the seller stopped. */
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
   const shop = await shopOf(user.id);
-  if (!shop) return { step: 1 as const, host: host(), phone: null };
+  if (!shop) return { step: 1 as const, host: host(), phone: null, sent: undefined };
   const { shop: s } = await shopSettings(shop.id);
-  if (!s.publicPhoneE164) return { step: 2 as const, host: host(), phone: user.phone && showPhone(user.phone) };
+  if (!s.publicPhoneE164) {
+    const [who, sent] = (await waiting("phone").read(request)).split(" ");
+    return { step: 2 as const, host: host(), phone: user.phone && showPhone(user.phone), sent: who === user.id && sent ? showPhone(sent) : undefined };
+  }
   throw redirect(s.returnsPolicy ? "/sell" : "/sell/delivery?setup=1");
 }
 
 type Result = { errors?: Errors; sent?: string };
 export async function action({ request }: Route.ActionArgs) {
   const user = await requireUser(request);
-  const f = await request.formData(), what = f.get("do");
+  const f = await request.formData(), what = f.get("do"), wait = waiting("phone");
+  if (what === "change") return data(null, { headers: { "Set-Cookie": await wait.clear() } });
   if (what === "shop") {
     const { values, errors } = readShopName(f);
     if (errors) return bad<Result>({ errors });
@@ -36,14 +41,15 @@ export async function action({ request }: Route.ActionArgs) {
   const problem = what === "code" ? await confirmPhone(user, phone, text(f, "code", 12).replace(/\D/g, ""), request.headers) : await sendPhoneCode(user, phone, request.headers);
   if (!problem && what === "code") throw redirect("/sell/delivery?setup=1");
   const sent = what === "code" || !problem ? showPhone(phone) : undefined;
-  if (!problem) return { sent } as Result;
+  if (!problem) return data({ sent } as Result, await wait.set(`${user.id} ${phone}`));
   const words = { "too-many": "Too many tries. Wait a while, then try again.", wrong: "That code is wrong or has run out.", "in-use": "Another account uses this number. Sign in with that account, or use a different number." }[problem];
   return problem === "in-use" ? bad<Result>({ errors: { phone: words } }) : bad<Result>({ sent, errors: { [sent ? "code" : "phone"]: words } });
 }
 
 export const meta = () => [{ title: "Set up your shop, DwaLive" }];
 
-export default function Setup({ loaderData: d, actionData: a }: Route.ComponentProps) {
+export default function Setup({ loaderData: d, actionData }: Route.ComponentProps) {
+  const a: Result | null = actionData ?? (d.sent ? { sent: d.sent } : null);
   return (
     <div className="solo">
       <Bar title={`Step ${d.step} of 4`} />
@@ -61,7 +67,7 @@ export default function Setup({ loaderData: d, actionData: a }: Route.ComponentP
               <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus error={a.errors?.code} />
               <Send name="do" value="code">Next</Send>
             </Form>
-            <Link className="link" to="/sell/setup" reloadDocument>Use a different number, or send it again</Link>
+            <Form method="post"><Send className="link" name="do" value="change">Use a different number, or send it again</Send></Form>
           </>
         ) : (
           <>

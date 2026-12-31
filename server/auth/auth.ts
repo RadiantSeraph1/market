@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { appUrl, authSecret } from "../config.ts";
 import { connect } from "../db/client.ts";
 import { send } from "../messages/send.ts";
+import { testSite } from "../practice.ts";
 import { ghanaPhone } from "./phone.ts";
 
 const times = { createdAt: "created_at", updatedAt: "updated_at" };
@@ -56,7 +57,7 @@ export async function allowHit(key: string, max: number, minutes: number) {
 export type Problem = "too-many" | "wrong" | "in-use";
 
 export async function sendEmailCode(email: string, headers: Headers): Promise<Problem | null> {
-  if (!(await allowHit(`email-code:${email}`, 5, 60))) return "too-many";
+  if (!(await allowHit(`email-code:${email}`, testSite() ? 40 : 5, 60))) return "too-many";
   await auth().auth.api.sendVerificationOTP({ body: { email, type: "sign-in" }, headers });
   return null;
 }

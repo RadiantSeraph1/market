@@ -14,6 +14,7 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send my code" }).click();
   await page.getByLabel("6-digit code").waitFor();
+  await page.reload(); // as phones do after someone leaves to read the code
   await page.getByLabel("6-digit code").fill(codeFor(email));
   await page.getByRole("button", { name: "Continue" }).click();
 }

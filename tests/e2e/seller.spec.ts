@@ -17,6 +17,8 @@ test("a new seller signs up, sets up a shop, adds a product and asks to open", a
   await page.getByLabel("Phone number").fill(`024${n}`);
   await page.getByRole("button", { name: "Text me a code" }).click();
   await page.getByLabel("6-digit code").waitFor();
+  await page.reload();
+  await expect(page.getByText(`024 ${n.slice(0, 3)} ${n.slice(3)}`)).toBeVisible();
   await page.getByLabel("6-digit code").fill(codeFor(phone));
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("checkbox", { name: /^Pickup/ }).check();
@@ -94,4 +96,26 @@ test("after a live, several orders are marked packed at once, and one that chang
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page.getByRole("heading", { name: "“Kofi”" })).toBeVisible();
   await db.end();
+});
+
+test("looking up the code and coming back keeps your place, and you can change the email", async ({ page }) => {
+  const email = `back${unique()}@example.com`;
+  await page.goto("/sell/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send my code" }).click();
+  await page.getByLabel("6-digit code").waitFor();
+  await page.goto("/dev/inbox");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  await page.getByRole("button", { name: "Use a different email" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await page.reload();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send my code" }).click();
+  await page.getByLabel("6-digit code").waitFor();
+  await page.goto("/dev/inbox");
+  await page.goBack();
+  await page.getByLabel("6-digit code").fill(codeFor(email));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByLabel("Shop name")).toBeVisible();
 });
