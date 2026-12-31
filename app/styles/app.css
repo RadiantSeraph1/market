@@ -399,3 +399,4 @@ label.row{cursor:pointer}label.row input{width:24px;height:24px;accent-color:var
   .add span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 .up h2:focus{outline:0}
+@media (min-width:900px){.sell .main>.row.sb{max-width:640px}}
