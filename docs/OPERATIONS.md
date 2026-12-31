@@ -6,7 +6,7 @@ For whoever runs the servers. The real platform is not hosted yet, and hosting i
 
 `render.yaml` describes a private copy on Render's free plan, in Frankfurt. It holds invented data, uses the pretend payment page, and shows every code and text at `/dev/inbox`. The whole site sits behind a passcode (`TEST_SITE_CODE`, kept in Render, never here). Never put real people's details in it.
 
-- It updates itself when this branch passes its checks.
+- It is meant to update itself when this branch passes its checks, but on 31 December 2026 it did not. Start a deploy in Render after each push, and check which version is live.
 - It sleeps after 15 minutes without a visitor. The next visit takes about a minute.
 - Its free database expires on 30 January 2027. Everything in it is invented, so a new one can simply be made.
 - The console owner is `owner@example.com`; its code appears in the inbox.
