@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import { platformDb } from "../db/platform.ts";
 import { send } from "../messages/send.ts";
 import { words } from "../messages/words.ts";
+import { provider } from "../payments/provider.ts";
 import { settle } from "../payments/settle.ts";
+import { ghs } from "../../app/money.ts";
 
 /**
  * The tables are the queue: each job claims rows by moving their next-try time forward, so several workers can run
@@ -88,8 +90,8 @@ export async function sendMessages() {
     with mine as (
       update messages_outbox set attempts = attempts + 1, try_at = now() + make_interval(secs => 30 * power(2, attempts))
       where id in (select id from messages_outbox where status = 'queued' and try_at <= now() order by id limit 50 for update skip locked) returning *)
-    select m.id, m.channel, m.recipient, m.template, m.params, m.attempts, o.number, o.checkout_key as key, s.name as shop, o.total_minor as total, o.buyer_name as buyer, o.method::text
-    from mine m join orders o on o.id = m.order_id join shops s on s.id = o.shop_id`);
+    select m.id, m.channel, m.recipient, m.template, m.params, m.attempts, coalesce(o.number, '') as number, coalesce(o.checkout_key::text, '') as key, s.name as shop, coalesce(o.total_minor, 0) as total, coalesce(o.buyer_name, '') as buyer, o.method::text
+    from mine m join shops s on s.id = m.shop_id left join orders o on o.id = m.order_id`);
   return each(rows, async (m) => {
     try {
       await send({ channel: m.channel, to: m.recipient, text: words(m.template, { ...m, total: Number(m.total) }, m.params) });
@@ -98,6 +100,45 @@ export async function sendMessages() {
       console.error(`message ${m.id} failed (try ${m.attempts}):`, words1(e));
       await db().execute(sql`update messages_outbox set error = ${words1(e)}, status = ${m.attempts >= TRIES ? "failed" : "queued"} where id = ${m.id}`);
     }
+  });
+}
+
+/** Sends each approved refund once. If the answer is lost we never guess: a person checks Paystack before it is sent again. */
+export async function sendRefunds() {
+  await db().execute(sql`select ask_due_refunds()`);
+  await db().execute(sql`update refunds set status = 'needs_attention', error = 'Sent, but no answer was saved' where status = 'pending' and provider_refund_id is null and try_at <= now()`);
+  const { rows } = await db().execute<{ id: string; amount: string; txn: string }>(sql`
+    update refunds r set status = 'pending', try_at = now() + interval '5 minutes' from payments p
+    where p.id = r.payment_id and r.id in (select id from refunds where status = 'approved' and try_at <= now() order by created_at limit 50 for update skip locked)
+    returning r.id, r.amount_minor as amount, p.provider_txn_id as txn`);
+  return each(rows, async (r) => {
+    try {
+      const back = await provider().refund({ txn: r.txn, amountMinor: Number(r.amount), key: r.id });
+      await db().transaction(async (tx) => {
+        await tx.execute(sql`update refunds set provider_refund_id = ${back.id}, try_at = now() + interval '5 seconds' where id = ${r.id}`);
+        await tx.execute(sql`insert into messages_outbox (shop_id, order_id, channel, recipient, template, params, dedupe_key)
+          select o.shop_id, o.id, 'sms', o.buyer_phone_e164, 'refunded', ${JSON.stringify({ amount: ghs(Number(r.amount)) })}, 'refunded:' || r.id
+          from refunds r join payments p on p.id = r.payment_id join orders o on o.id = p.order_id where r.id = ${r.id} on conflict do nothing`);
+      });
+    } catch (e) {
+      console.error(`refund ${r.id} needs a person:`, words1(e));
+      await db().execute(sql`update refunds set status = 'needs_attention', error = ${words1(e)} where id = ${r.id} and provider_refund_id is null`);
+    }
+  });
+}
+/** Asks how each refund is getting on: often at first, then a few times a day. */
+export async function followRefunds() {
+  const { rows } = await db().execute<{ id: string; ref: string }>(sql`
+    update refunds set try_at = now() + least(interval '6 hours', greatest(interval '15 seconds', (now() - created_at) / 10))
+    where id in (select id from refunds where status in ('pending','needs_attention') and provider_refund_id is not null and try_at <= now() order by try_at limit 50 for update skip locked)
+    returning id, provider_refund_id as ref`);
+  return each(rows, async (r) => {
+    try {
+      const state = await provider().checkRefund(r.ref);
+      if (state === "processed") await db().execute(sql`select finish_refund(${r.id})`);
+      else if (state === "failed") await db().execute(sql`update refunds set status = 'needs_attention', provider_refund_id = null, error = ${`Paystack could not return the money (its refund ${r.ref})`} where id = ${r.id}`);
+      else await db().execute(sql`update refunds set status = ${state}::refund_status where id = ${r.id} and status <> ${state}::refund_status`);
+    } catch (e) { console.warn(`refund ${r.id} could not be checked:`, words1(e)); }
   });
 }
 

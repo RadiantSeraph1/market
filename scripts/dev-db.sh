@@ -20,11 +20,13 @@ start)
 roles)
   P="psql -h 127.0.0.1 -p $PORT -U postgres -qAt"
   $P -c "select 1 from pg_database where datname='dwalive'" | grep -q 1 || $P -c "create database dwalive"
-  # Three separate logins, each limited to its own job.
+  # Four separate logins, each limited to its own job.
   $P -c "do \$\$ begin
     if not exists (select from pg_roles where rolname='app_tenant') then create role app_tenant nologin; end if;
     if not exists (select from pg_roles where rolname='app_auth') then create role app_auth nologin; end if;
     if not exists (select from pg_roles where rolname='app_platform') then create role app_platform nologin; end if;
+    if not exists (select from pg_roles where rolname='app_staff') then create role app_staff nologin; end if;
+    if not exists (select from pg_roles where rolname='dwalive_staff') then create role dwalive_staff login in role app_staff; end if;
     if not exists (select from pg_roles where rolname='dwalive_web') then create role dwalive_web login in role app_tenant; end if;
     if not exists (select from pg_roles where rolname='dwalive_auth') then create role dwalive_auth login in role app_auth; end if;
     if not exists (select from pg_roles where rolname='dwalive_platform') then create role dwalive_platform login in role app_platform; end if; end \$\$"

@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { withShop, type Tx } from "../db/client.ts";
 import { orders, reconciliationCases } from "../db/schema.ts";
 import { ruleBroken } from "../shops/manage.ts";
-import { orderLines, type OrderLine, type Snapshot } from "./view.ts";
+import { orderLines, troubleOf, type OrderLine, type Snapshot } from "./view.ts";
 import type { Method } from "./quote.ts";
 
 export const STEPS = {
@@ -52,7 +52,7 @@ export const sellerOrder = (shopId: string, id: string) => withShop(shopId, asyn
   const refunds = (await tx.execute<{ status: string; amount: string; reason: string }>(sql`select r.status, r.amount_minor as amount, r.reason from refunds r join payments p on p.id = r.payment_id where p.order_id = ${id} order by r.created_at`)).rows;
   const cases = await tx.select({ kind: reconciliationCases.kind }).from(reconciliationCases).where(and(eq(reconciliationCases.orderId, id), sql`${reconciliationCases.resolvedAt} is null`));
   const [next] = r.fulfilment === "not_started" || r.fulfilment === "awaiting_arrangement" ? [] : await rows(tx, NEEDS, 1);
-  return { ...r, itemsMinor: Number(o.itemsMinor), feeMinor: Number(o.buyerFeeMinor), events, refunds: refunds.map((x) => ({ status: x.status, amountMinor: Number(x.amount), reason: x.reason })), duplicate: cases.some((c) => c.kind === "duplicate_charge"), next: next ?? null };
+  return { ...r, itemsMinor: Number(o.itemsMinor), feeMinor: Number(o.buyerFeeMinor), events, refunds: refunds.map((x) => ({ status: x.status, amountMinor: Number(x.amount), reason: x.reason })), trouble: await troubleOf(tx, id), duplicate: cases.some((c) => c.kind === "duplicate_charge"), next: next ?? null };
 });
 
 const rule = async (work: Promise<unknown>) => { try { await work; return null; } catch (e) { return ruleBroken(e); } };

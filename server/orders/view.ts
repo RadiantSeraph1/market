@@ -27,8 +27,18 @@ export const buyerOrder = (shopId: string, id: string) => withShop(shopId, async
     number: o.number, name: o.buyerName, phone: o.buyerPhoneE164, status: o.status, payment: o.paymentStatus, stock: o.stock, method: o.method as Method, fulfilment: o.fulfilment,
     itemsMinor: Number(o.itemsMinor), deliveryMinor: Number(o.deliveryMinor), feeMinor: Number(o.buyerFeeMinor), totalMinor: Number(o.totalMinor),
     heldUntil: o.reservedUntil && new Date(o.reservedUntil).toISOString(), place: paid ? s : { area: s.area },
-    lines, shop, reference: pay?.reference ?? null, attemptFailed: pay?.status === "failed",
+    lines, shop, trouble: await troubleOf(tx, id), reference: pay?.reference ?? null, attemptFailed: pay?.status === "failed",
     refunds: refunds.map((r) => ({ status: r.status, amountMinor: Number(r.amount) })),
   };
 });
+/** The newest "something is wrong" on an order, without staff's private notes. */
+export type Trouble = { open: boolean; reason: string; outcome: string | null; messages: { who: "buyer" | "seller" | "staff"; body: string; at: string }[] };
+export async function troubleOf(tx: Tx, orderId: string): Promise<Trouble | null> {
+  const [d] = (await tx.execute<{ id: string; reason: string; outcome: string | null; open: boolean }>(sql`select id, reason, outcome, closed_at is null as open from disputes where order_id = ${orderId} order by opened_at desc limit 1`)).rows;
+  if (!d) return null;
+  const { rows } = await tx.execute<{ who: "buyer" | "seller" | "staff"; body: string; at: string }>(sql`select author_kind as who, body, to_json(created_at) #>> '{}' as at from dispute_messages where dispute_id = ${d.id} and not internal order by id`);
+  return { open: d.open, reason: d.reason, outcome: d.outcome, messages: rows };
+}
+export const openTrouble = (shopId: string, orderId: string, reason: string, body: string) => withShop(shopId, (tx) => tx.execute(sql`select open_dispute(${orderId}, ${reason}, ${body})`));
+export const sayTrouble = (shopId: string, orderId: string, who: "buyer" | "seller", userId: string | null, body: string) => withShop(shopId, (tx) => tx.execute(sql`select say_dispute(${orderId}, ${who}, ${userId}, ${body})`));
 export type BuyerOrder = Awaited<ReturnType<typeof buyerOrder>>;

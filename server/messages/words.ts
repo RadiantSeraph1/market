@@ -19,6 +19,15 @@ export function words(template: string, a: About, params: Record<string, string>
     refunded: `${params.amount ?? ""} for order ${a.number} from ${shop} is on its way back to you. MoMo can take up to 10 working days. ${url}`,
     decide: `${first(a.buyer, 18)} paid late for a sold-out item, order ${a.number}. Choose within 24 hours: ${appUrl()}/sell/orders`,
   };
+  const sell = `${appUrl()}/sell`, item = first(params.title ?? "An item", 30);
+  Object.assign(t, {
+    shop_open: `${shop} is open on DwaLive. Share your link and start selling: ${sell}`,
+    shop_fix: `DwaLive looked at ${shop} and needs a small change before it opens. See what: ${sell}`,
+    shop_paused: `DwaLive has paused ${shop}. Orders already paid still need sending. See why: ${sell}`,
+    item_removed: `DwaLive took down "${item}" from ${shop}. See the rules on what can be sold: ${sell}/products`,
+    account_changed: `${shop} is now paid into the account ending ${params.last4 ?? ""}. Not you? Contact DwaLive now.`,
+    problem: `A buyer has a problem with order ${params.number ?? ""}. Please answer within 48 hours: ${sell}/orders/${params.order ?? ""}`,
+  });
   const text = t[template];
   if (!text) throw new Error(`No wording for ${template}`);
   return plain(text);

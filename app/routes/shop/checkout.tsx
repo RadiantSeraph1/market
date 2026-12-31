@@ -48,7 +48,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   const r = await placeOrder(shop.id, { key, picks, method, zoneId: method === "delivery_paid" ? zoneId : null, address: method === "delivery_paid" ? address : "", name, phone: phone!, email: email || null, consent: method === "arrange_later", shownTotal: Number(f.get("total")), userId: user?.id ?? null });
   if ("problem" in r) {
     if (r.problem === "SOLD_OUT") return bad<Bad>({ soldOut: { productId: r.line.productId, title: r.line.title, option: r.line.option, photo: r.line.photo } });
-    return bad<Bad>({ problem: { EMPTY: "Your cart is empty.", CHANGED: "The seller just changed a price or delivery fee. Check the new total, then pay.", METHOD: "The seller no longer offers that. Choose again.", NO_PAYMENTS: "This shop can’t take payments yet. Message the seller.", TOO_MANY: "You have 3 orders here waiting for payment. Pay or cancel one first." }[r.problem] });
+    return bad<Bad>({ problem: { EMPTY: "Your cart is empty.", CHANGED: "The seller just changed a price or delivery fee. Check the new total, then pay.", METHOD: "The seller no longer offers that. Choose again.", NO_PAYMENTS: "This shop can’t take payments yet. Message the seller.", PAUSED: "Buying is paused for a short while. Nothing has been charged. Try again soon.", TOO_MANY: "You have 3 orders here waiting for payment. Pay or cancel one first." }[r.problem] });
   }
   const headers = { "Set-Cookie": cartCookie(shop.slug, []) };
   // If the payment company can't be reached the order still stands, and its page offers to try again.

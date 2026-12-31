@@ -1,5 +1,5 @@
 import { provider } from "../payments/provider.ts";
-import { expireOrders, lookForLatePayments, paymentEvents, sendMessages, tidy } from "./jobs.ts";
+import { expireOrders, lookForLatePayments, paymentEvents, sendMessages, sendRefunds, followRefunds, tidy } from "./jobs.ts";
 
 provider(); // stop at once if payments are not set up properly
 let on = true;
@@ -14,5 +14,5 @@ async function repeat(job: () => Promise<number>, seconds: number) {
   }
 }
 console.log("worker started");
-await Promise.all([repeat(paymentEvents, 0.5), repeat(sendMessages, 1), repeat(expireOrders, 5), repeat(lookForLatePayments, 60), repeat(tidy, 600)]);
+await Promise.all([repeat(paymentEvents, 0.5), repeat(sendMessages, 1), repeat(expireOrders, 5), repeat(lookForLatePayments, 60), repeat(sendRefunds, 2), repeat(followRefunds, 5), repeat(tidy, 600)]);
 process.exit(0);

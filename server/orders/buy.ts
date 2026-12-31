@@ -41,7 +41,7 @@ export const cartPage = (shopId: string, picks: Pick[]) => withShop(shopId, asyn
 });
 
 export type Checkout = { key: string; picks: Pick[]; method: Method; zoneId: string | null; address: string; name: string; phone: string; email: string | null; consent: boolean; shownTotal: number; userId: string | null };
-export type Refused = { problem: "EMPTY" | "CHANGED" | "METHOD" | "NO_PAYMENTS" | "TOO_MANY" } | { problem: "SOLD_OUT"; line: Line };
+export type Refused = { problem: "EMPTY" | "CHANGED" | "METHOD" | "NO_PAYMENTS" | "TOO_MANY" | "PAUSED" } | { problem: "SOLD_OUT"; line: Line };
 
 const LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // nothing that can be misread aloud
 const orderNumber = () => Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
@@ -53,6 +53,7 @@ export async function placeOrder(shopId: string, c: Checkout): Promise<{ token: 
     return await withShop(shopId, async (tx) => {
       const [again] = (await tx.execute<{ id: string }>(sql`select id from orders where checkout_key = ${c.key}`)).rows;
       if (again) return { token, orderId: again.id };
+      if (!(await tx.execute<{ ok: boolean }>(sql`select switch_on('checkout') as ok`)).rows[0]!.ok) return { problem: "PAUSED" };
       // Holding stock costs nothing until payment, so one number may only have a few unpaid orders here at a time.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${shopId + c.phone}))`);
       const [open] = (await tx.execute<{ n: number }>(sql`select count(*)::int as n from orders where buyer_phone_e164 = ${c.phone} and stock = 'reserved' and payment_status = 'pending'`)).rows;
