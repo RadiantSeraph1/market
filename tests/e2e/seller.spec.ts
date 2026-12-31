@@ -43,7 +43,7 @@ test("a new seller signs up, sets up a shop, adds a product and asks to open", a
   await page.getByRole("button", { name: "Put on sale" }).click();
   await expect(page.getByText("7 in stock")).toBeVisible();
   await page.getByRole("link", { name: /Woven bag/ }).click();
-  await page.getByRole("link", { name: "Stock" }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.getByRole("button", { name: "Sold one in person: Natural" }).click();
   await expect(page.getByText("Sold in person, Natural")).toBeVisible();
   await page.goto("/sell");
