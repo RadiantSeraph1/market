@@ -3,15 +3,19 @@ import { useRef } from "react";
 import { Form, Link } from "react-router";
 import { showPhone } from "../../../server/auth/phone.ts";
 import { STEPS, acceptLate, askRefund, moveOrder, sellerOrder } from "../../../server/orders/manage.ts";
+import { sayTrouble } from "../../../server/orders/view.ts";
+import { ruleBroken } from "../../../server/shops/manage.ts";
 import { isId } from "../../../server/products/manage.ts";
 import { Icon } from "~/components/icon";
 import { Lines, Sums } from "~/components/money";
 import { Bar, Field, Send, Status, Thumb } from "~/components/parts";
+import { Talk } from "~/components/talk";
 import { cedis, pesewas, text } from "~/lib/form";
 import { chat } from "~/lib/order-words";
 import { bad, seller } from "~/lib/seller.server";
 import { DO, METHOD, STEP, hoursLeft, what } from "~/lib/seller-words";
 import { notFound } from "~/lib/shop.server";
+import { when } from "~/lib/when";
 import { ghs } from "~/money";
 import type { Route } from "./+types/order";
 
@@ -28,6 +32,7 @@ export async function action({ params, request, context }: Route.ActionArgs) {
   let problem: string | null = "NOT_READY";
   if (what === "move") problem = await moveOrder(shop.id, params.id, text(f, "to", 30), user.id);
   if (what === "accept") problem = await acceptLate(shop.id, params.id, user.id);
+  if (what === "say") { const body = text(f, "body", 1000); if (body.length < 2) return bad({ problem: "Write something first." }); problem = await sayTrouble(shop.id, params.id, "seller", user.id, body).then(() => null, ruleBroken); }
   if (what === "refund") {
     const key = f.get("key"), typed = text(f, "amount", 14), amount = typed ? pesewas(typed) : null, reason = text(f, "reason", 300);
     if (!isId(key) || (typed && !amount)) return bad({ problem: "Write the amount in cedis, like 50." });
@@ -38,9 +43,8 @@ export async function action({ params, request, context }: Route.ActionArgs) {
 }
 export const meta: Route.MetaFunction = ({ loaderData: d }) => [{ title: `Order ${d?.o.number ?? ""}, DwaLive` }];
 
-const EVENT: Record<string, string> = { placed: "Order placed", cancelled: "Buyer cancelled", expired: "Not paid in time", refund_asked: "You asked for a refund", late_accepted: "You chose to send it", refund_done: "Refunded", refund_rejected: "Refund not approved" };
+const EVENT: Record<string, string> = { placed: "Order placed", cancelled: "Buyer cancelled", expired: "Not paid in time", refund_asked: "You asked for a refund", late_accepted: "You chose to send it", refund_done: "Refunded", refund_rejected: "Refund not approved", problem: "Buyer reported a problem" };
 const REFUND: Record<string, string> = { requested: "Waiting for DwaLive to approve", approved: "Approved", pending: "On its way to the buyer", processed: "Sent to the buyer", needs_attention: "DwaLive is sorting out a problem", rejected: "Not approved", failed: "Didn’t go through" };
-const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Accra" });
 
 export default function Order({ loaderData: { o, shop, back, next, key, now }, actionData: a }: Route.ComponentProps) {
   const ask = useRef<HTMLDialogElement>(null);
@@ -58,6 +62,8 @@ export default function Order({ loaderData: { o, shop, back, next, key, now }, a
             : <div className="note"><b>{METHOD.pickup[1]}</b><br />Ask for the order number, {o.number}, before you hand it over.</div>)}
         {!paid && o.payment === "pending" && <p className="note">Don’t send anything until this says Paid. A screenshot isn’t proof.</p>}
         {o.duplicate && <p className="note warn"><b>The buyer paid twice.</b><br />DwaLive returns the second payment. You don’t need to do anything.</p>}
+        {o.trouble && <section><h2>{o.trouble.open ? `${o.name} says: ${o.trouble.reason.toLowerCase()}` : o.trouble.reason}</h2><Talk messages={o.trouble.messages} me="seller" names={{ buyer: o.name, seller: "You", staff: "DwaLive" }} />
+          {o.trouble.open ? <Form method="post" className="stack" key={o.trouble.messages.length}><Field as="textarea" label="Your answer" name="body" rows={2} maxLength={1000} hint={`${o.name} and DwaLive both see it.`} /><Send className="btn pale" name="do" value="say">Send</Send></Form> : <div className="note ok"><b>Closed</b><br />{o.trouble.outcome}</div>}</section>}
         <Lines lines={o.lines} />
         <Sums t={{ itemsMinor: o.itemsMinor, deliveryMinor: o.deliveryMinor, feeMinor: o.feeMinor, totalMinor: o.totalMinor }} method={o.method} label={paid || o.payment === "refunded" ? "Buyer paid" : "To pay"} />
         {paid && <a className="btn pale" href={chat(o.phone, `Hello ${o.name}, this is ${shop} about your order ${o.number}.`)} target="_blank" rel="noreferrer"><Icon name="whatsapp-logo" />WhatsApp {o.name}</a>}

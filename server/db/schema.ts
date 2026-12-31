@@ -41,19 +41,6 @@ export const messagesOutbox = pgTable("messages_outbox", {
 	error: text(),
 });
 
-export const users = pgTable("users", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	name: text().notNull(),
-	email: text(),
-	phoneE164: text("phone_e164"),
-	disabledAt: timestamp("disabled_at", { withTimezone: true, mode: 'string' }),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	emailVerified: boolean("email_verified").default(false).notNull(),
-	phoneVerified: boolean("phone_verified").default(false).notNull(),
-	image: text(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-});
-
 export const contactVerifications = pgTable("contact_verifications", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	userId: uuid("user_id").notNull(),
@@ -83,6 +70,19 @@ export const buyerAddresses = pgTable("buyer_addresses", {
 export const shopSlugHistory = pgTable("shop_slug_history", {
 	slug: text().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
+});
+
+export const users = pgTable("users", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	name: text().notNull(),
+	email: text(),
+	phoneE164: text("phone_e164"),
+	disabledAt: timestamp("disabled_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	emailVerified: boolean("email_verified").default(false).notNull(),
+	phoneVerified: boolean("phone_verified").default(false).notNull(),
+	image: text(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
 export const auditLog = pgTable("audit_log", {

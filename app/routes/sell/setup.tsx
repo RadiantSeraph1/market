@@ -27,6 +27,7 @@ export async function action({ request }: Route.ActionArgs) {
     const { values, errors } = readShopName(f);
     if (errors) return bad<Result>({ errors });
     const problem = await createShop(user.id, values);
+    if (problem === "PAUSED") return bad<Result>({ errors: { slug: "New shops are paused for now. Try again soon." } });
     if (problem && problem !== "HAS_SHOP") return bad<Result>({ errors: slugErrors(problem) });
     throw redirect("/sell/setup");
   }

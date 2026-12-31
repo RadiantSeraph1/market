@@ -3,16 +3,20 @@ import { Form, Link, redirect, useRevalidator } from "react-router";
 import { showPhone } from "../../../server/auth/phone.ts";
 import { cancelOrder, findOrder, nudge, payPage } from "../../../server/orders/buy.ts";
 import { STEPS } from "../../../server/orders/manage.ts";
-import { buyerOrder, type BuyerOrder } from "../../../server/orders/view.ts";
+import { buyerOrder, openTrouble, sayTrouble, type BuyerOrder } from "../../../server/orders/view.ts";
 import { Icon } from "~/components/icon";
 import { Lines, Sums } from "~/components/money";
-import { Bar, Send } from "~/components/parts";
+import { Bar, Field, Send } from "~/components/parts";
+import { Talk } from "~/components/talk";
+import { ruleBroken } from "../../../server/shops/manage.ts";
+import { text } from "~/lib/form";
 import { bad } from "~/lib/seller.server";
 import { notFound } from "~/lib/shop.server";
 import { chat, NEXT } from "~/lib/order-words";
 import { ghs } from "~/money";
 import type { Route } from "./+types/order";
 
+const WRONG = ["It hasn’t arrived", "Wrong item or size", "Damaged or not as shown", "The seller isn’t answering", "Something else"];
 async function need(token: string) {
   const o = await findOrder(token);
   if (!o) throw notFound("order");
@@ -26,7 +30,13 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { o: { ...rest, phone: showPhone(o.phone) }, slug: at.slug, steps: STEPS[o.method] as readonly string[], now: new Date().toISOString(), wa };
 }
 export async function action({ params, request }: Route.ActionArgs) {
-  const at = await need(params.token), what = (await request.formData()).get("do");
+  const at = await need(params.token), f = await request.formData(), what = f.get("do");
+  if (what === "problem" || what === "say") {
+    const body = text(f, "body", 1000), reason = WRONG.find((w) => w === f.get("reason"));
+    if (body.length < 2 || (what === "problem" && !reason)) return bad({ problem: what === "problem" ? "Choose what’s wrong and tell us a little more." : "Write something first." });
+    try { await (what === "problem" ? openTrouble(at.shopId, at.id, reason!, body) : sayTrouble(at.shopId, at.id, "buyer", null, body)); return null; }
+    catch (e) { return bad({ problem: ruleBroken(e) === "TOO_MANY" ? "There are too many messages here. Call the seller." : "That didn’t send. Load the page again." }); }
+  }
   if (what === "cancel") return (await cancelOrder(at.shopId, at.id).catch(() => null)) === false ? bad({ problem: "A payment is being checked, so this can’t be cancelled right now." }) : null;
   const next = await payPage(at.shopId, at.id).catch((e) => { console.error("could not start payment:", e.message); return null; });
   if (!next) return bad({ problem: "We couldn’t reach the payment page. Nothing was charged. Try again in a moment." });
@@ -53,7 +63,7 @@ export default function Order({ loaderData: d, actionData: a }: Route.ComponentP
   const problem = a?.problem && <p className="e" role="alert">{a.problem}</p>;
   if (o.payment === "pending" && o.stock === "reserved") return <Waiting {...d} problem={problem} />;
   if (o.payment === "pending") return <Ended {...d} />;
-  return <Paid {...d} />;
+  return <Paid {...d} problem={problem} />;
 }
 type D = Route.ComponentProps["loaderData"];
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Accra" });
@@ -108,7 +118,7 @@ function What({ o }: { o: BuyerOrder | D["o"] }) {
   return <div className="note ok"><b>Delivery is paid: {ghs(o.deliveryMinor)}</b><br />To {o.place.area}, {o.place.address}{o.place.estimate && <>. {o.place.estimate}</>}<br />Don’t pay the rider for delivery again.</div>;
 }
 
-function Paid({ o, slug, steps, wa }: D) {
+function Paid({ o, slug, steps, wa, problem }: D & { problem: React.ReactNode }) {
   const at = steps.indexOf(o.fulfilment), late = o.stock === "conflict", back = o.payment === "refunded";
   const refunding = o.refunds.filter((r) => r.status !== "rejected" && r.status !== "failed");
   return (
@@ -129,6 +139,10 @@ function Paid({ o, slug, steps, wa }: D) {
         {wa && <a className="btn pale" href={chat(wa, `Hello ${o.shop.name}, this is about my order ${o.number}.`)} target="_blank" rel="noreferrer"><Icon name="whatsapp-logo" />Message {o.shop.name}</a>}
         <Lines lines={o.lines} />
         <Sums t={o} method={o.method} label="Total paid" />
+        {problem}
+        {o.trouble && <section><h2>{o.trouble.reason}</h2><Talk messages={o.trouble.messages} me="buyer" names={{ buyer: "You", seller: o.shop.name, staff: "DwaLive" }} />
+          {o.trouble.open ? <Form method="post" className="stack" key={o.trouble.messages.length}><Field as="textarea" label="Add a message" name="body" rows={2} maxLength={1000} hint={`${o.shop.name} and DwaLive both see it.`} /><Send className="btn pale" name="do" value="say">Send</Send></Form> : <div className="note ok"><b>Closed</b><br />{o.trouble.outcome}</div>}</section>}
+        {!o.trouble?.open && <details className="wrong"><summary>Something is wrong</summary><Form method="post" className="stack"><Field as="select" label="What’s wrong?" name="reason" defaultValue=""><option value="" disabled>Choose</option>{WRONG.map((w) => <option key={w}>{w}</option>)}</Field><Field as="textarea" label="Tell us more" name="body" rows={3} maxLength={1000} hint={`${o.shop.name} has 48 hours to answer. DwaLive can see it too.`} /><Send name="do" value="problem">Send</Send></Form></details>}
         <Link className="link" to={`/s/${slug}`}>Keep shopping</Link>
       </main>
     </div>

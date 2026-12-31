@@ -72,6 +72,7 @@ export const savePolicies = (shopId: string, { links, ...p }: Policies) => withS
   if (links.length) await tx.insert(shopSocialLinks).values(links.map((l) => ({ shopId, ...l })));
 });
 
+export const pausedWhy = (shopId: string) => withShop(shopId, async (tx) => (await tx.select({ why: shops.suspendedReason }).from(shops).where(eq(shops.id, shopId)))[0]?.why ?? null);
 export type Gap = "phone" | "delivery" | "pickup" | "zones" | "policies" | "product";
 export const opening = (shopId: string) => withShop(shopId, async (tx) => {
   const gaps = (await tx.execute<{ g: Gap[] }>(sql`select opening_gaps() as g`)).rows[0]!.g;

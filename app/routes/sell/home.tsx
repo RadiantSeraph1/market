@@ -1,6 +1,6 @@
 import { Form, Link } from "react-router";
 import { appUrl } from "../../../server/config.ts";
-import { opening, requestOpening, type Gap } from "../../../server/shops/manage.ts";
+import { opening, pausedWhy, requestOpening, type Gap } from "../../../server/shops/manage.ts";
 import { money, orderList } from "../../../server/orders/manage.ts";
 import { productList } from "../../../server/products/manage.ts";
 import { Cards } from "~/components/cards";
@@ -14,7 +14,7 @@ import type { Route } from "./+types/home";
 export async function loader({ context }: Route.LoaderArgs) {
   const { shop } = context.get(seller);
   const [open, products, todo, m] = await Promise.all([shop.status === "draft" ? opening(shop.id) : null, productList(shop.id), orderList(shop.id, "pack", "", 0), money(shop.id)]);
-  return { todo: todo.orders, more: todo.more, today: { minor: m.todayMinor, n: m.todayOrders }, now: new Date().toISOString(), shop, open, url: `${appUrl()}/s/${shop.slug}`, restock: products.filter((p) => p.status === "published" && p.short).slice(0, 6), selling: products.filter((p) => p.status === "published").length };
+  return { why: shop.status === "suspended" ? await pausedWhy(shop.id) : null, todo: todo.orders, more: todo.more, today: { minor: m.todayMinor, n: m.todayOrders }, now: new Date().toISOString(), shop, open, url: `${appUrl()}/s/${shop.slug}`, restock: products.filter((p) => p.status === "published" && p.short).slice(0, 6), selling: products.filter((p) => p.status === "published").length };
 }
 
 export async function action({ context }: Route.ActionArgs) {
@@ -31,7 +31,7 @@ const STEPS: [Gap[], string, string, string][] = [
   [["product"], "Put your first product on sale", "/sell/products/new", "A photo, a price and how many you have"],
 ];
 
-export default function Home({ loaderData: { todo, more, today, now, shop, open, url, restock, selling }, actionData: a }: Route.ComponentProps) {
+export default function Home({ loaderData: { why, todo, more, today, now, shop, open, url, restock, selling }, actionData: a }: Route.ComponentProps) {
   const decide = todo.filter((o) => o.conflict).length, pack = todo.length - decide;
   const work = pack ? `${pack}${more ? " or more" : ""} paid order${pack === 1 ? "" : "s"} to pack${decide ? `, and ${decide} to decide` : ""}.` : decide ? `${decide} late payment${decide === 1 ? "" : "s"} to decide.` : null;
   const waiting = open?.review?.state === "submitted";
@@ -43,6 +43,7 @@ export default function Home({ loaderData: { todo, more, today, now, shop, open,
       <Bar title={shop.name}>{shop.status === "active" && <Share url={url} title={shop.name} />}<Link className="ib" to="/sell/shop" aria-label="Shop settings"><Icon name="storefront" /></Link></Bar>
       <main className="main">
         <h1 className="say">{title}</h1>
+        {why && <div className="note warn"><b>DwaLive’s reason</b><br />{why}</div>}
         {shop.status === "suspended" && <p>Buyers can’t see it. Contact DwaLive support to sort this out. Orders already paid still need to be sent.</p>}
         {open && (
           <>
