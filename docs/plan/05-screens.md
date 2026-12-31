@@ -87,10 +87,11 @@ Sensitive actions show exactly what will happen ("Refund GHS 120.00 to buyer of 
 
 To be drawn in Phase A for your approval; this is the starting point.
 
-- **The code tag is the signature.** Each product code looks like a garment tag: large, high-contrast and identical on the seller's code sheet, the shop page and the packing list. It is what the seller says and the buyer looks for.
-- **Photos do the selling.** Plain white ground, dark ink text, generous product images, few boxes.
-- **One accent colour**, a deep indigo, used only for the main action. We avoid the yellow, red and blue strongly linked with the mobile networks, so nobody mistakes us for MoMo.
+- **The code is the signature.** Each product code is set very large in kiosk-sign lettering, over the photo of the item. It looks the same on the shop page, the helper screen, the code sheet and the packing list. It is what the seller says and the buyer looks for.
+- **Photos do the selling.** They run the full width of the phone, with square corners and thin gaps. Sellers see the item's photo on every order, not only a number.
+- **Sobolo red** (`#8c0d3c`) for main actions and big moments, with blush, white and black. Green only for paid or done, amber only for warnings. It is much darker than the reds, yellows and blues of the mobile networks, so nobody mistakes us for MoMo.
 - **Status is never colour alone.** Every status has a word and an icon.
-- **Type:** the phone's own font for text, so nothing downloads; one small custom font for codes and prices only.
+- **Type:** Bowlby One for codes and a few large words; Hanken Grotesk for everything else. Together about 45 KB, downloaded once.
+- **The code box stays at the bottom** of the shop page, where a thumb reaches it.
 - **Wording:** short, plain English. "Paid", "Pack this", "Sold offline". Prices always "GHS 120.00".
 - **Movement:** only the spotlight change, and off when the phone asks for reduced motion.
