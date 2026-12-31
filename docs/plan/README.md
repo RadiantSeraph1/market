@@ -1,7 +1,7 @@
-# Implementation plan: live-selling commerce platform (Ghana)
+# DwaLive: implementation plan
 
 **Status: for review. Nothing is built, deployed or paid for.** Prepared 31 December 2026.
-No project name is assumed; "the platform" is used throughout.
+**DwaLive** is the working name, chosen by the owner (*dwa* is "market" in Twi). Elsewhere in these documents it is called "the platform".
 
 Sellers keep streaming on TikTok from one phone and say a short code ("D07"). Buyers type that code into the seller's shop link, pick a size, and pay by MoMo or card. Stock, payment and the packing list take care of themselves. It works with no TikTok API, and between lives.
 
@@ -57,7 +57,7 @@ Phase A needs only decision 1. My recommendation is what I will build if you sim
 | # | Decision | Recommendation |
 |---|---|---|
 | **9** | **Seller verification.** Options are compared in [01 Requirements](01-requirements.md#seller-verification-open-decision). | Verify email and phone, plus a manual look at each pilot shop. No Ghana Card collection and no "verified" badge. |
-| **10** | Project name and a short, sayable web address | You choose. I will not invent one. |
+| **10** | Web address, and whether to keep the name DwaLive | Working name chosen. dwalive.com is already registered, so another address is needed. Test how people spell the name after hearing it, and check the business and trademark registers. |
 | **11** | Paid hosting, SMS and domain | Approve the pilot budget in [08 Costs](08-costs.md), about GHS 455 a month |
 | **12** | Prohibited products and the seller terms | You decide the policy; a Ghanaian lawyer should review the terms, refund wording and privacy notice |
 

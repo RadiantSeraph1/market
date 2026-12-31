@@ -13,7 +13,9 @@
 
 ## Decisions made
 
-None yet.
+| Date | Decision |
+|---|---|
+| 2026-12-31 | Working name: **DwaLive**. The web address is still open. The plan itself is not yet approved. |
 
 ## Log
 

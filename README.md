@@ -1,4 +1,4 @@
-# market
+# DwaLive
 
 A Ghana-first commerce platform for sellers on TikTok LIVE, Instagram and WhatsApp.
 
