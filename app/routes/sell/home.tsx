@@ -1,17 +1,20 @@
 import { Form, Link } from "react-router";
 import { appUrl } from "../../../server/config.ts";
 import { opening, requestOpening, type Gap } from "../../../server/shops/manage.ts";
+import { money, orderList } from "../../../server/orders/manage.ts";
 import { productList } from "../../../server/products/manage.ts";
+import { Cards } from "~/components/cards";
 import { Icon } from "~/components/icon";
 import { Bar, Send, Thumb } from "~/components/parts";
 import { Share } from "~/components/share";
 import { bad, seller } from "~/lib/seller.server";
+import { ghs } from "~/money";
 import type { Route } from "./+types/home";
 
 export async function loader({ context }: Route.LoaderArgs) {
   const { shop } = context.get(seller);
-  const [open, products] = await Promise.all([shop.status === "draft" ? opening(shop.id) : null, productList(shop.id)]);
-  return { shop, open, url: `${appUrl()}/s/${shop.slug}`, restock: products.filter((p) => p.status === "published" && p.short).slice(0, 6), selling: products.filter((p) => p.status === "published").length };
+  const [open, products, todo, m] = await Promise.all([shop.status === "draft" ? opening(shop.id) : null, productList(shop.id), orderList(shop.id, "pack", "", 0), money(shop.id)]);
+  return { todo: todo.orders, more: todo.more, today: { minor: m.todayMinor, n: m.todayOrders }, now: new Date().toISOString(), shop, open, url: `${appUrl()}/s/${shop.slug}`, restock: products.filter((p) => p.status === "published" && p.short).slice(0, 6), selling: products.filter((p) => p.status === "published").length };
 }
 
 export async function action({ context }: Route.ActionArgs) {
@@ -28,10 +31,12 @@ const STEPS: [Gap[], string, string, string][] = [
   [["product"], "Put your first product on sale", "/sell/products/new", "A photo, a price and how many you have"],
 ];
 
-export default function Home({ loaderData: { shop, open, url, restock, selling }, actionData: a }: Route.ComponentProps) {
+export default function Home({ loaderData: { todo, more, today, now, shop, open, url, restock, selling }, actionData: a }: Route.ComponentProps) {
+  const decide = todo.filter((o) => o.conflict).length, pack = todo.length - decide;
+  const work = pack ? `${pack}${more ? " or more" : ""} paid order${pack === 1 ? "" : "s"} to pack${decide ? `, and ${decide} to decide` : ""}.` : decide ? `${decide} late payment${decide === 1 ? "" : "s"} to decide.` : null;
   const waiting = open?.review?.state === "submitted";
   const title = shop.status === "suspended" ? "Your shop is paused." : shop.status === "closed" ? "Your shop is closed."
-    : !open ? (selling ? `${selling} product${selling === 1 ? "" : "s"} on sale.` : "Nothing is on sale yet.")
+    : !open ? work ?? (today.n ? "Everything is packed." : selling ? `${selling} product${selling === 1 ? "" : "s"} on sale.` : "Nothing is on sale yet.")
       : waiting ? "We’re checking your shop." : open.gaps.length ? "Get your shop ready." : "Ready to open.";
   return (
     <>
@@ -56,12 +61,14 @@ export default function Home({ loaderData: { shop, open, url, restock, selling }
             {a?.problem && <p className="e" role="alert">{a.problem}</p>}
           </>
         )}
+        {todo.length > 0 && <Cards orders={todo} now={now} />}
         {!open && !selling && shop.status === "active" && <Link className="btn" to="/sell/products/new">Add a product</Link>}
         {restock.length > 0 && (
           <section><h2>Running out</h2>
             <div className="list">{restock.map((p) => <Link className="row" key={p.id} to={`/sell/products/${p.id}/stock`}><Thumb photo={p.photo} small /><span className="g"><b>{p.title}</b><br /><span className="soft">{p.short}</span></span><Icon name="caret-right" /></Link>)}</div>
           </section>
         )}
+        {!open && <section><h2>Sold today</h2><div className="fig">{ghs(today.minor)}</div><p className="soft">{today.n ? `in items, from ${today.n} paid order${today.n === 1 ? "" : "s"}` : "Paid orders show up here by themselves."}</p></section>}
       </main>
     </>
   );

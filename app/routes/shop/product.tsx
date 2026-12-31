@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useFetcher } from "react-router";
+import { MAX_QTY } from "../../../server/orders/quote.ts";
 import { productPage } from "../../../server/shops/storefront.ts";
 import { Icon } from "~/components/icon";
 import { priceWords, stockWords } from "~/components/item-card";
 import { Photo } from "~/components/photo";
+import { cartCount } from "~/lib/cart.server";
 import { notFound, requireShop } from "~/lib/shop.server";
 import { ghs } from "~/money";
 import type { Route } from "./+types/product";
@@ -12,20 +14,27 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const shop = await requireShop(params.shop, request);
   const page = await productPage(shop.id, params.product);
   if (!page) throw notFound("item");
-  return { slug: shop.slug, ...page };
+  return { slug: shop.slug, inCart: cartCount(request), ...page };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) => (d ? [{ title: `${d.item.title}, ${d.shop.name}` }] : []);
 
-export default function Product({ loaderData: { slug, shop, item, next } }: Route.ComponentProps) {
-  const [picked, pick] = useState<string>();
-  const option = item.options.find((o) => o.id === picked);
+export default function Product({ loaderData: { slug, shop, item, next, inCart } }: Route.ComponentProps) {
+  const [state, set] = useState<{ of: string; picked?: string; qty: number; missed?: boolean }>({ of: item.id, qty: 1 });
+  const { picked, qty, missed } = state.of === item.id ? state : { picked: undefined, qty: 1, missed: false };
+  const change = (x: Partial<typeof state>) => set({ of: item.id, picked, qty, missed, ...x });
+  const cart = useFetcher<{ gone: boolean }>();
+  const only = item.optionLabel ? undefined : item.options[0];
+  const option = item.options.find((o) => o.id === picked) ?? only;
+  const most = Math.min(MAX_QTY, option?.available ?? MAX_QTY);
+  const send = (what: "add" | "buy") => (option ? cart.submit({ do: what, variant: option.id, qty: String(Math.min(qty, most)) }, { method: "post", action: `/s/${slug}/cart` }) : change({ missed: true }));
   const gone = item.available <= 0;
   const ways = [shop.allowPickup && `pick it up in ${shop.area}`, shop.allowPaidDelivery && "pay for delivery", shop.allowArrangeLater && "arrange delivery with the seller"].filter(Boolean) as string[];
   return (
     <main className={gone ? "item gone" : "item"}>
       <div className="big">
         <Link className="back" to={`/s/${slug}`} viewTransition aria-label={`Back to ${shop.name}`}><Icon name="arrow-left" /></Link>
+        {inCart > 0 && <Link className="back bag" to={`/s/${slug}/cart`} aria-label={`Your cart, ${inCart} item${inCart === 1 ? "" : "s"}`}><Icon name="tote" /><em>{inCart}</em></Link>}
         <Photo photo={item.photos[0]} eager moving />
         {next && (
           <Link className="next" to={`/s/${slug}/p/${next.id}`}>
@@ -48,20 +57,23 @@ export default function Product({ loaderData: { slug, shop, item, next } }: Rout
             <div className="options">
               {item.options.map((o) => (
                 <label key={o.id}>
-                  <input type="radio" name="option" value={o.id} disabled={o.available <= 0} checked={picked === o.id} onChange={() => pick(o.id)} />
+                  <input type="radio" name="option" value={o.id} disabled={o.available <= 0} checked={picked === o.id} onChange={() => change({ picked: o.id, missed: false, qty: Math.min(qty, o.available) })} />
                   <span>{o.name}</span>
                   {stockWords(o.available) && <small>{stockWords(o.available)}</small>}
                 </label>
               ))}
             </div>
+            {missed && <p className="e" role="alert" style={{ marginTop: 10 }}>Choose one first.</p>}
           </fieldset>
         )}
+        {!gone && <div className="row howmany"><h2 className="g">How many?</h2><button type="button" className="step" aria-label="One fewer" disabled={qty <= 1} onClick={() => change({ qty: qty - 1 })}><Icon name="minus" /></button><b>{qty}</b><button type="button" className="step" aria-label="One more" disabled={qty >= most} onClick={() => change({ qty: qty + 1 })}><Icon name="plus" /></button></div>}
         {gone && <p><b>Sold out.</b> If the seller restocks it, you can buy it here with the same code.</p>}
         {item.description && <p>{item.description}</p>}
         {ways.length > 0 && <p>At checkout you can {new Intl.ListFormat("en", { type: "disjunction" }).format(ways)}.</p>}
       </div>
       <div className="buy">
-        {gone ? <Link className="btn" to={`/s/${slug}`}>See what’s still on sale</Link> : <button type="button" className="btn" style={{ width: "100%" }} aria-disabled="true">Buying is not built yet</button>}
+        {gone ? <Link className="btn" to={`/s/${slug}`}>See what’s still on sale</Link> : <div className="two-buy"><button type="button" className="btn pale" onClick={() => send("add")} aria-busy={cart.state !== "idle" || undefined}>Add to cart</button><button type="button" className="btn" onClick={() => send("buy")} aria-busy={cart.state !== "idle" || undefined}>Buy now</button></div>}
+        {cart.data?.gone && <p className="e" role="alert">Someone just bought the last one.</p>}
       </div>
     </main>
   );

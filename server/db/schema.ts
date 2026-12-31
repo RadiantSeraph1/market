@@ -23,6 +23,24 @@ export const staffRole = pgEnum("staff_role", ['owner', 'operations', 'moderatio
 export const stockReason = pgEnum("stock_reason", ['initial', 'restock', 'offline_sale', 'correction', 'damage', 'return', 'reserve', 'release', 'sale', 'late_sale'])
 export const stockState = pgEnum("stock_state", ['none', 'reserved', 'committed', 'released', 'conflict'])
 
+export const messagesOutbox = pgTable("messages_outbox", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "messages_outbox_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	shopId: uuid("shop_id"),
+	orderId: uuid("order_id"),
+	channel: text().notNull(),
+	recipient: text().notNull(),
+	template: text().notNull(),
+	params: jsonb().notNull(),
+	dedupeKey: text("dedupe_key").notNull(),
+	status: text().default('queued').notNull(),
+	attempts: integer().default(0).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	tryAt: timestamp("try_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	error: text(),
+});
+
 export const users = pgTable("users", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	name: text().notNull(),
@@ -76,19 +94,6 @@ export const staffInvites = pgTable("staff_invites", {
 export const shopSlugHistory = pgTable("shop_slug_history", {
 	slug: text().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
-});
-
-export const paymentEvents = pgTable("payment_events", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "payment_events_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	provider: text().notNull(),
-	bodySha256: bytea("body_sha256").notNull(),
-	eventType: text("event_type").notNull(),
-	reference: text(),
-	payload: jsonb().notNull(),
-	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	processedAt: timestamp("processed_at", { withTimezone: true, mode: 'string' }),
-	error: text(),
 });
 
 export const reports = pgTable("reports", {
@@ -159,6 +164,21 @@ export const paymentAccounts = pgTable("payment_accounts", {
 	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
+export const paymentEvents = pgTable("payment_events", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "payment_events_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	provider: text().notNull(),
+	bodySha256: bytea("body_sha256").notNull(),
+	eventType: text("event_type").notNull(),
+	reference: text(),
+	payload: jsonb().notNull(),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	processedAt: timestamp("processed_at", { withTimezone: true, mode: 'string' }),
+	error: text(),
+	attempts: integer().default(0).notNull(),
+	tryAt: timestamp("try_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
 export const products = pgTable("products", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
@@ -215,40 +235,6 @@ export const inventoryLedger = pgTable("inventory_ledger", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
-export const orders = pgTable("orders", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	shopId: uuid("shop_id").notNull(),
-	number: text().notNull(),
-	checkoutKey: uuid("checkout_key").notNull(),
-	accessTokenHash: bytea("access_token_hash").notNull(),
-	buyerUserId: uuid("buyer_user_id"),
-	buyerName: text("buyer_name").notNull(),
-	buyerPhoneE164: text("buyer_phone_e164").notNull(),
-	buyerEmail: text("buyer_email"),
-	liveSaleId: uuid("live_sale_id"),
-	status: orderStatus().default('pending_payment').notNull(),
-	paymentStatus: orderPayStatus("payment_status").default('pending').notNull(),
-	stock: stockState().default('none').notNull(),
-	method: fulfilmentMethod().notNull(),
-	fulfilment: fulfilmentStatus().default('not_started').notNull(),
-	pickupLocationId: uuid("pickup_location_id"),
-	deliveryZoneId: uuid("delivery_zone_id"),
-	deliverySnapshot: jsonb("delivery_snapshot"),
-	contactShareConsent: boolean("contact_share_consent").default(false).notNull(),
-	currency: text().default('GHS').notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	itemsMinor: bigint("items_minor", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	deliveryMinor: bigint("delivery_minor", { mode: "number" }).default(0).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	buyerFeeMinor: bigint("buyer_fee_minor", { mode: "number" }).default(0).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
-	reservedUntil: timestamp("reserved_until", { withTimezone: true, mode: 'string' }),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
-});
-
 export const payments = pgTable("payments", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
@@ -270,6 +256,7 @@ export const payments = pgTable("payments", {
 	applied: boolean().default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
+	checkoutUrl: text("checkout_url"),
 });
 
 export const refunds = pgTable("refunds", {
@@ -343,6 +330,43 @@ export const disputes = pgTable("disputes", {
 	openedAt: timestamp("opened_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
 	outcome: text(),
+});
+
+export const orders = pgTable("orders", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	shopId: uuid("shop_id").notNull(),
+	number: text().notNull(),
+	checkoutKey: uuid("checkout_key").notNull(),
+	accessTokenHash: bytea("access_token_hash").notNull(),
+	buyerUserId: uuid("buyer_user_id"),
+	buyerName: text("buyer_name").notNull(),
+	buyerPhoneE164: text("buyer_phone_e164").notNull(),
+	buyerEmail: text("buyer_email"),
+	liveSaleId: uuid("live_sale_id"),
+	status: orderStatus().default('pending_payment').notNull(),
+	paymentStatus: orderPayStatus("payment_status").default('pending').notNull(),
+	stock: stockState().default('none').notNull(),
+	method: fulfilmentMethod().notNull(),
+	fulfilment: fulfilmentStatus().default('not_started').notNull(),
+	pickupLocationId: uuid("pickup_location_id"),
+	deliveryZoneId: uuid("delivery_zone_id"),
+	deliverySnapshot: jsonb("delivery_snapshot"),
+	contactShareConsent: boolean("contact_share_consent").default(false).notNull(),
+	currency: text().default('GHS').notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	itemsMinor: bigint("items_minor", { mode: "number" }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	deliveryMinor: bigint("delivery_minor", { mode: "number" }).default(0).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	buyerFeeMinor: bigint("buyer_fee_minor", { mode: "number" }).default(0).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
+	reservedUntil: timestamp("reserved_until", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	extended: boolean().default(false).notNull(),
+	nextCheckAt: timestamp("next_check_at", { withTimezone: true, mode: 'string' }),
+	checks: integer().default(0).notNull(),
 });
 
 export const productImages = pgTable("product_images", {
@@ -431,22 +455,6 @@ export const orderEvents = pgTable("order_events", {
 	detail: jsonb().default({}).notNull(),
 	actorUserId: uuid("actor_user_id"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-});
-
-export const messagesOutbox = pgTable("messages_outbox", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "messages_outbox_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	shopId: uuid("shop_id"),
-	orderId: uuid("order_id"),
-	channel: text().notNull(),
-	recipient: text().notNull(),
-	template: text().notNull(),
-	params: jsonb().notNull(),
-	dedupeKey: text("dedupe_key").notNull(),
-	status: text().default('queued').notNull(),
-	attempts: integer().default(0).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
 });
 
 export const disputeMessages = pgTable("dispute_messages", {

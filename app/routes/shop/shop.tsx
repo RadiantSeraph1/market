@@ -4,6 +4,8 @@ import { type Item, shopPage } from "../../../server/shops/storefront.ts";
 import { CodeBox } from "~/components/code-box";
 import { ItemCard, priceWords } from "~/components/item-card";
 import { Photo } from "~/components/photo";
+import { cartPage } from "../../../server/orders/buy.ts";
+import { readCart } from "~/lib/cart.server";
 import { notFound, requireShop } from "~/lib/shop.server";
 import type { Route } from "./+types/shop";
 
@@ -12,7 +14,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const only = (params as { live?: string }).live;
   const page = await shopPage(shop.id, undefined, only);
   if (only && !page.live) throw notFound("page");
-  return { slug: shop.slug, preview: shop.preview, only: !!only, ...page };
+  const cart = readCart(request);
+  const inCart = cart.length ? await cartPage(shop.id, cart) : null;
+  return { slug: shop.slug, preview: shop.preview, only: !!only, cart: inCart?.lines.length ? { n: inCart.lines.reduce((n, l) => n + l.qty, 0), itemsMinor: inCart.itemsMinor } : null, ...page };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) =>
@@ -69,7 +73,7 @@ function Items({ title, slug, items }: { title: string; slug: string; items: Ite
   );
 }
 
-export default function Shop({ loaderData: { slug, preview, only, shop, live, now: first, inLive: rest, others } }: Route.ComponentProps) {
+export default function Shop({ loaderData: { slug, preview, only, cart, shop, live, now: first, inLive: rest, others } }: Route.ComponentProps) {
   const { now, on } = useNow(only ? null : slug, { now: first, on: live?.on ?? false });
   const inLive = now === first ? rest : [...(first ? [first] : []), ...rest].filter((i) => i.id !== now?.id);
   const empty = !now && !inLive.length && !others.length;
@@ -80,7 +84,7 @@ export default function Shop({ loaderData: { slug, preview, only, shop, live, no
       <main>
         {only && live && <div className="plain"><h1>{live.title}</h1></div>}
         {now && <Hero key={now.id} slug={slug} item={now} />}
-        {!empty && <CodeBox shop={slug} />}
+        {!empty && <CodeBox shop={slug} cart={cart} />}
         <Items title={only ? "Everything in this live" : on ? "Also in this live" : "From the last live, still on sale"} slug={slug} items={inLive} />
         {!only && <Items title={live ? "More from this shop" : "On sale now"} slug={slug} items={others} />}
         {empty && <div className="plain"><div><h2 style={{ fontSize: 27, padding: 0 }}>Nothing on sale yet</h2><p>Come back when {shop.name} next goes live.</p></div></div>}
@@ -89,6 +93,7 @@ export default function Shop({ loaderData: { slug, preview, only, shop, live, no
           {shop.about && <p>{shop.about}</p>}
           <p>{shop.area}, {shop.city}, as stated by the seller.</p>
           {shop.returnsPolicy && <p>{shop.returnsPolicy}</p>}
+          <Link className="link" to="/o">Find an order I paid for</Link>
         </section>
       </main>
     </div>

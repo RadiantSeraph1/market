@@ -47,6 +47,7 @@ export default function LivePage({ loaderData: { live, open, url }, actionData: 
         ) : (
           <>
             {live.orders > 0 ? <div className="field full"><span className="sign">{live.orders}</span><h1>paid order{live.orders === 1 ? "" : "s"}<br />{ghs(live.soldMinor)} in item sales</h1></div> : <div><h1>No paid orders from this live yet.</h1></div>}
+            {live.orders > 0 && <Link className="btn" to={`/sell/packing?live=${live.id}`}>Start packing</Link>}
             {live.pending > 0 && <p>{live.pending} buyer{live.pending === 1 ? " is" : "s are"} still paying.</p>}
             {live.status === "ended" && <p className="note ok"><b>Still selling</b><br />Buyers watching the replay can use the same codes.</p>}
           </>

@@ -14,5 +14,5 @@ export default defineConfig({
     { name: "computer", use: { ...devices["Desktop Chrome"] } },
   ],
   // Uses the sample shop, so run db:migrate, db:seed and build first.
-  webServer: { command: `NODE_ENV=production PORT=${port} HOST=127.0.0.1 node --env-file=.env node_modules/@react-router/serve/dist/cli.js ./build/server/index.js`, url: `http://127.0.0.1:${port}/healthz`, reuseExistingServer: false },
+  webServer: { command: `export NODE_ENV=production PORT=${port} HOST=127.0.0.1 APP_URL=http://127.0.0.1:${port}; node --env-file=.env server/worker/main.ts & exec node --env-file=.env node_modules/@react-router/serve/dist/cli.js ./build/server/index.js`, url: `http://127.0.0.1:${port}/healthz`, reuseExistingServer: false },
 });

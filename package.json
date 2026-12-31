@@ -16,7 +16,8 @@
     "db:seed": "node --env-file=.env scripts/seed.ts",
     "db:types": "drizzle-kit pull && node scripts/tidy-types.ts",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "worker": "node --env-file=.env server/worker/main.ts"
   },
   "dependencies": {
     "@react-router/node": "^8.5.5",

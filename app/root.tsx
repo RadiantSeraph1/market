@@ -51,6 +51,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       ? ["We can’t find that shop", "Check the link with the seller. The name may have changed."]
       : error.data === "item"
         ? ["This item isn’t on sale", "The seller may have taken it down."]
+        : error.data === "order"
+          ? ["We can’t find that order", "Check that you opened the whole link from our text message."]
         : ["This page doesn’t exist", "Check the link and try again."];
   return (
     <main className="plain" style={{ paddingTop: 60 }}>
