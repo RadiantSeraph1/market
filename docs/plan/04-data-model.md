@@ -1,6 +1,6 @@
 # 4. Data model
 
-The full proposed schema is in [schema.sql](schema.sql). It loads and passes the tests in [07 Testing](07-testing.md). Login tables (credentials, sessions, two-factor) belong to the login library and are not repeated there.
+The schema is built by the files in [server/db/migrations](../../server/db/migrations). It loads and passes the tests in [07 Testing](07-testing.md). Login tables (credentials, sessions, two-factor) belong to the login library and are not repeated there.
 
 ```mermaid
 erDiagram

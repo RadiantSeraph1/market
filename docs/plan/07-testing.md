@@ -2,7 +2,7 @@
 
 ## Already tested
 
-I loaded [schema.sql](schema.sql) into PostgreSQL 16 and ran the stock and payment rules against it. This tests the **database design only**. No application exists yet, and nothing was sent to Paystack.
+I loaded [the first migration](../../server/db/migrations/0001_initial.sql) into PostgreSQL 16 and ran the stock and payment rules against it. This tests the **database design only**. Nothing was sent to Paystack.
 
 | Test | Result |
 |---|---|
@@ -22,7 +22,7 @@ I loaded [schema.sql](schema.sql) into PostgreSQL 16 and ran the stock and payme
 | Shop B reading or changing shop A | Sees nothing, changes nothing |
 | Seller login marking orders paid, setting stock, approving refunds, changing payout or suspension | Refused |
 
-Repeat them with [schema-test.sh](schema-test.sh) (needs PostgreSQL 16 and root on a throwaway Linux machine). They become the first automated tests in Phase B.
+Repeat them with [schema-test.sh](../../tests/schema-test.sh) (needs PostgreSQL 16 and root on a throwaway Linux machine). GitHub runs them on every change.
 
 ## How it will be tested
 

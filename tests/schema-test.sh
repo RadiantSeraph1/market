@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Loads schema.sql into a temporary PostgreSQL 16 and exercises the stock, payment and isolation rules.
+# Loads the first migration into a temporary PostgreSQL 16 and exercises the stock, payment and isolation rules.
 set -u
 B=/usr/lib/postgresql/16/bin; H=$(cd "$(dirname "$0")" && pwd); D=$(mktemp -d /var/tmp/pgtest.XXXXXX); W=$D
 chown postgres $D
 su postgres -c "$B/initdb -D $D/d -A trust >/dev/null && $B/pg_ctl -D $D/d -o '-p 5499 -k $D -c listen_addresses= -c max_connections=200' -l $D/log -w start" | tail -1
 q(){ psql -h $D -p 5499 -U postgres -v ON_ERROR_STOP=1 -qAt "$@"; }
-q -f $H/schema.sql && echo "schema loads"
+q -f $H/../server/db/migrations/0001_initial.sql && echo "schema loads"
 cat > $W/fix.sql <<'S'
 create function mkshop(s text) returns uuid language sql as $$ insert into shops(slug,name,city,area,status) values(s,s,'Accra','Osu','active') returning id $$;
 create function mkvar(s uuid, n int) returns uuid language plpgsql as $$ declare p uuid; v uuid; begin

@@ -13,7 +13,7 @@ Sellers keep streaming on TikTok from one phone and say a short code ("D07"). Bu
 | [01 Requirements](01-requirements.md) | What will be built, by whom it is used, and in which phase |
 | [02 Architecture](02-architecture.md) | Stack, project structure, routes, permissions, security |
 | [03 Payments and stock](03-payments-and-stock.md) | Order states, reservations, late payments, refunds |
-| [04 Data model](04-data-model.md) and [schema.sql](schema.sql) | Tables and the rules the database enforces |
+| [04 Data model](04-data-model.md) and [the first migration](../../server/db/migrations/0001_initial.sql) | Tables and the rules the database enforces |
 | [05 Screens](05-screens.md) | Every page, its main action and its states; visual direction |
 | [06 Milestones](06-milestones.md) | Phases A–G, acceptance tests, effort, risks |
 | [07 Testing](07-testing.md) | Test plan, and results of the stock tests already run |

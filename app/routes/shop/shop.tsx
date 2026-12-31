@@ -1,0 +1,65 @@
+import { Link, useViewTransitionState } from "react-router";
+import { type Item, shopPage } from "../../../server/shops/storefront.ts";
+import { CodeBox } from "~/components/code-box";
+import { ItemCard, priceWords } from "~/components/item-card";
+import { Photo } from "~/components/photo";
+import { requireShop } from "~/lib/shop.server";
+import type { Route } from "./+types/shop";
+
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const shop = await requireShop(params.shop, request);
+  return { slug: shop.slug, ...(await shopPage(shop.id)) };
+}
+
+export const meta: Route.MetaFunction = ({ loaderData: d }) =>
+  d ? [{ title: `${d.shop.name}, on DwaLive` }, { name: "description", content: d.shop.about ?? `Shop ${d.shop.name} by live code.` }] : [];
+
+function Hero({ slug, item }: { slug: string; item: Item }) {
+  const to = `/s/${slug}/p/${item.id}`;
+  const moving = useViewTransitionState(to);
+  return (
+    <Link className="hero" to={to} viewTransition>
+      <Photo photo={item.photos[0]} shade eager moving={moving} decorative />
+      <span className="cap">
+        <span className="now">On the live now</span>
+        <span className="sign">{item.code}</span>
+        <span className="row">
+          <span>{item.title}</span>
+          <span className="price">{item.available > 0 ? priceWords(item) : "Sold out"}</span>
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function Items({ title, slug, items }: { title: string; slug: string; items: Item[] }) {
+  if (!items.length) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <ul className="grid">{items.map((i) => <ItemCard key={i.id} shop={slug} item={i} />)}</ul>
+    </section>
+  );
+}
+
+export default function Shop({ loaderData: { slug, shop, live, now, inLive, others } }: Route.ComponentProps) {
+  const empty = !now && !inLive.length && !others.length;
+  return (
+    <div className="shop">
+      <header><h1 style={{ font: "inherit", letterSpacing: "inherit" }}>{shop.name}</h1></header>
+      <main>
+        {now && <Hero slug={slug} item={now} />}
+        {!empty && <CodeBox shop={slug} />}
+        <Items title={live?.on ? "Also in this live" : "From the last live, still on sale"} slug={slug} items={inLive} />
+        <Items title={live ? "More from this shop" : "On sale now"} slug={slug} items={others} />
+        {empty && <div className="plain"><div><h2 style={{ fontSize: 27, padding: 0 }}>Nothing on sale yet</h2><p>Come back when {shop.name} next goes live.</p></div></div>}
+        <section className="about">
+          <h2>{shop.name}</h2>
+          {shop.about && <p>{shop.about}</p>}
+          <p>{shop.area}, {shop.city}, as stated by the seller.</p>
+          {shop.returnsPolicy && <p>{shop.returnsPolicy}</p>}
+        </section>
+      </main>
+    </div>
+  );
+}

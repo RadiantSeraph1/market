@@ -1,7 +1,7 @@
--- PROPOSED SCHEMA, FOR REVIEW. Not a migration; nothing has been deployed.
+-- First migration. The migration runner wraps each file in one transaction; never edit a file after it has been released.
 -- PostgreSQL 16+. Money is integer pesewas (GHS 1.00 = 100). Times are UTC.
--- Explained in 04-data-model.md. The stock/payment functions are the design
--- described in 03-payments-and-stock.md.
+-- Explained in docs/plan/04-data-model.md. The stock/payment functions are the design
+-- described in docs/plan/03-payments-and-stock.md.
 
 -- ---------------------------------------------------------------- enums
 create type shop_status        as enum ('draft','active','suspended','closed');

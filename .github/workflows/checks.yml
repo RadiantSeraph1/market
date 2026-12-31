@@ -1,0 +1,49 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: dwalive }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Sample shop
+        run: |
+          cp .env.example .env
+          npm run db:migrate
+          psql -h 127.0.0.1 -p 5433 -U postgres -d dwalive -c "create role dwalive_web login in role app_tenant"
+          npm run db:seed
+      - run: npm run build
+      - run: npm run test:e2e
+  database-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stock, payment and isolation rules under load
+        run: |
+          test -x /usr/lib/postgresql/16/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-contrib)
+          sudo bash tests/schema-test.sh | tee out.txt
+          grep -qx 'reserved orders: 1; OUT_OF_STOCK: 99' out.txt
+          grep -qx 'deadlocks: 0' out.txt
+          grep -qx 'variants whose ledger disagrees: 0' out.txt
+          ! grep 'NOT REFUSED' out.txt
