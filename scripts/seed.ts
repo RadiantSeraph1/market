@@ -56,4 +56,13 @@ if (await one("select id from shops where slug = 'adwoas-closet'")) {
   await db.query("commit");
   console.log("Added the sample shop: /s/adwoas-closet");
 }
+// The invented seller. Sign in with this address; the code appears at /dev/inbox.
+await db.query(`with u as (insert into users (name, email, email_verified, phone_e164, phone_verified) values ('Adwoa', 'adwoa@example.com', true, '+233240000001', true) on conflict do nothing returning id)
+  insert into shop_members (shop_id, user_id, role) select s.id, u.id, 'owner' from shops s, u where s.slug = 'adwoas-closet'`);
+await db.query(`update shops set public_phone_e164 = '+233240000001', whatsapp_e164 = '+233240000001' where slug = 'adwoas-closet' and public_phone_e164 is null`);
+const s = await one("select id from shops where slug = 'adwoas-closet'");
+if (!(await one("select id from pickup_locations where shop_id = $1", [s]))) {
+  await db.query("insert into pickup_locations (shop_id, name, area, instructions, hours) values ($1, 'Osu', 'Osu', 'Blue gate behind the pharmacy', '10am to 6pm')", [s]);
+  await db.query("insert into delivery_zones (shop_id, name, fee_minor) values ($1,'Osu and Labone',1500),($1,'Madina and Adenta',2500),($1,'Tema',3000)", [s]);
+}
 await db.end();

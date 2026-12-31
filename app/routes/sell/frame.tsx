@@ -17,6 +17,7 @@ export const loader = ({ context }: Route.LoaderArgs) => ({ shop: context.get(se
 
 const TABS: [string, string, IconName, IconName][] = [
   ["/sell", "Home", "house", "house-fill"],
+  ["/sell/live", "Live", "broadcast", "broadcast-fill"],
   ["/sell/products", "Products", "coat-hanger", "coat-hanger-fill"],
 ];
 

@@ -83,10 +83,10 @@ const openLives = (tx: Tx) =>
     .orderBy(desc(sql`${liveSales.status} = 'live'`), desc(sql`coalesce(${liveSales.startsAt}, ${liveSales.createdAt})`));
 
 /** The shop page: the item being shown now, the rest of that live, then everything else on sale. */
-export function shopPage(shopId: string, on = db()) {
+export function shopPage(shopId: string, on = db(), only?: string) {
   return withShop(shopId, async (tx) => {
     const shop = (await profile(tx, shopId))!;
-    const [live] = await openLives(tx).limit(1);
+    const live = only ? (await openLives(tx)).find((l) => l.id === only) : (await openLives(tx).limit(1))[0];
     const all = await publishedItems(tx);
     const coded = live
       ? await tx.select().from(liveSaleItems).where(eq(liveSaleItems.liveSaleId, live.id)).orderBy(asc(liveSaleItems.position))
