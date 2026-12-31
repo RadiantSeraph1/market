@@ -3,7 +3,7 @@
 | Phase | Status | Notes |
 |---|---|---|
 | Plan | **Approved 2026-12-31** | See [the plan](plan/README.md) |
-| A. Design | **In progress** | Batch A1: buying flow and live-selling screens |
+| A. Design | **In progress** | Batch A1 ready for review: [prototype](design/README.md). Next: A2 setup and account screens, A3 platform console. |
 | B. Shops, products, stock | Not started | |
 | C. Live collections and codes | Not started | |
 | D. Checkout and sandbox payments | Not started | Needs a Paystack test account and Paystack's answers |
@@ -23,3 +23,4 @@
 | Date | What happened |
 |---|---|
 | 2026-12-31 | Plan written. Proposed schema tested on a local PostgreSQL 16; no application code, deployment or paid service. |
+| 2026-12-31 | Owner approved the plan and made the first decisions. Batch A1 prototype built. |
