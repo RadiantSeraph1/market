@@ -1,0 +1,96 @@
+# 5. Screens
+
+All screens are designed first at 360 pixels wide. Lists become tables and forms gain a side summary from about 900 pixels. Every page also has the shared states listed at the end.
+
+## Public and buyer
+
+| # | Screen | Main action | Particular states |
+|---|---|---|---|
+| 1 | Landing page | Create your shop | – |
+| 2 | Shop | **Enter code** | Live now / no live / shop closed / no products |
+| 3 | Live collection | Enter code; tap item | "Showing now" card when spotlight is used; ended but still shoppable |
+| 4 | Code result | Choose size | Not found, with close matches; found in two lives; removed |
+| 5 | Product | Buy now | Pick a size first; low stock; sold out; someone is paying for the last one |
+| 6 | Cart (one shop) | Checkout | Empty; price changed; item sold out |
+| 7 | Checkout (one page) | **Pay GHS …** | No delivery to this area; item just sold out; offline |
+| 8 | Waiting for payment | Approve on your phone | Pending with time left; failed, try again; expired |
+| 9 | Order confirmed | Save tracking link | "Delivery not yet arranged" note |
+| 10 | Order tracking | Contact seller | Every payment and fulfilment state; refund progress |
+| 11 | Find my order | Send me the link | Same reply whether or not it exists |
+| 12 | Report or get help | Submit | Received, with reference |
+| 13 | Buyer sign-in | Send code | Wrong or expired code; too many tries |
+| 14 | Buyer account: orders, addresses, preferences, add past order | – | No orders yet |
+| 15 | Policies, privacy, terms, install help | – | Different steps for iPhone, Android and TikTok's browser |
+
+**Checkout order:** items → how you'll get it (three options with the price effect of each) → name and phone → total due now. The button always carries the exact amount.
+
+## Seller
+
+Bottom bar: **Home · Orders · Live · Products · More**
+
+| # | Screen | Main action | Particular states |
+|---|---|---|---|
+| 16 | Sign up and sign in | Continue | Code expired |
+| 17 | Shop setup (5 short steps) | Next | Resume where you stopped; address taken |
+| 18 | Home | See orders to pack | First-day checklist; payments not set up |
+| 19 | Products | Add product | None yet; filters for draft, live, sold out |
+| 20 | Product editor | Publish | Photo uploading or failed; draft saved |
+| 21 | Size/colour grid | Set stock | Quick fill for all sizes |
+| 22 | Stock and history | **Sold offline −1** | Buyer is paying for this one |
+| 23 | Live sales list | New live sale | None yet, with a short explanation |
+| 24 | Live sale builder | Publish collection | Codes assigned in order; draft product warning |
+| 25 | Code sheet | Save as image or print | Large codes to read from while streaming |
+| 26 | Live helper (optional) | **Show next product** | Reconnecting; stock and paid counts |
+| 27 | Live results | Open packing list | No orders; payments still pending |
+| 28 | Orders | Open next to pack | Filters by payment, delivery method and live |
+| 29 | Order detail | Next fulfilment step | Delivery paid / not collected banner; needs decision |
+| 30 | Packing list | Tick packed; export CSV | Nothing to pack |
+| 31 | Payments and payouts | – | Test mode; payout on hold; refund deducted |
+| 32 | Shop editor and share link | Save; share to WhatsApp | Preview |
+| 33 | Delivery, pickup and policies | Save | No option enabled |
+| 34 | Account, security, payout details | Save | Change waiting for approval |
+
+**During a live, a seller touches nothing.** Screens 25 and 26 are optional.
+
+## Platform console
+
+Separate address and login. Designed for a laptop, usable on a phone for urgent work.
+
+| # | Screen | Main action | Who |
+|---|---|---|---|
+| 35 | Staff sign-in, two-factor, accept invitation | Continue | All staff |
+| 36 | Overview: sales value, platform revenue, open cases | Open oldest case | See role table |
+| 37 | Sellers and seller detail | Suspend / restore | Operations, moderation |
+| 38 | Listings and reports | Remove / dismiss | Moderation |
+| 39 | Orders and order detail | Open timeline | Operations, support, finance |
+| 40 | Reconciliation cases | Resolve with note | Finance |
+| 41 | Refunds | Approve / reject | Finance |
+| 42 | Disputes and chargebacks | Reply / escalate | Support, operations |
+| 43 | Staff and roles | Invite / revoke | Owner |
+| 44 | Audit log | Filter / export | Owner |
+| 45 | Reports | Export CSV | Finance, reporting |
+| 46 | Settings and feature flags | Change with reason | Owner |
+
+Sensitive actions show exactly what will happen ("Refund GHS 120.00 to buyer of order K7M2QX"), require a reason, ask for a fresh code, and are logged.
+
+## States every screen has
+
+| State | Behaviour |
+|---|---|
+| Loading | Page outline appears at once; no full-screen spinners |
+| Empty | One sentence and the next action |
+| Error | What went wrong, what to do, reference code |
+| Offline | Banner; browsing already-loaded pages is allowed, **Pay is disabled** with "You're offline. Nothing has been charged." |
+| Out of date | Stock shown is refreshed on return to the page; the server checks again at Pay |
+
+## Visual direction
+
+To be drawn in Phase A for your approval; this is the starting point.
+
+- **The code tag is the signature.** Each product code looks like a garment tag: large, high-contrast and identical on the seller's code sheet, the shop page and the packing list. It is what the seller says and the buyer looks for.
+- **Photos do the selling.** Plain white ground, dark ink text, generous product images, few boxes.
+- **One accent colour**, a deep indigo, used only for the main action. We avoid the yellow, red and blue strongly linked with the mobile networks, so nobody mistakes us for MoMo.
+- **Status is never colour alone.** Every status has a word and an icon.
+- **Type:** the phone's own font for text, so nothing downloads; one small custom font for codes and prices only.
+- **Wording:** short, plain English. "Paid", "Pack this", "Sold offline". Prices always "GHS 120.00".
+- **Movement:** only the spotlight change, and off when the phone asks for reduced motion.
