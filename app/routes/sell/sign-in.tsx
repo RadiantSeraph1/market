@@ -1,0 +1,57 @@
+import { Form, Link, redirect } from "react-router";
+import { currentUser, sendEmailCode, signInWithCode } from "../../../server/auth/auth.ts";
+import { Bar, Field, Send } from "~/components/parts";
+import { text } from "~/lib/form";
+import { allowVisitor, bad, safeNext, withCookies } from "~/lib/seller.server";
+import type { Route } from "./+types/sign-in";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const next = safeNext(new URL(request.url).searchParams.get("next"));
+  if (await currentUser(request.headers)) throw redirect(next);
+  return { next };
+}
+
+export async function action({ request }: Route.ActionArgs) {
+  const f = await request.formData();
+  const email = text(f, "email", 200).toLowerCase(), code = text(f, "code", 12).replace(/\D/g, "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad({ step: "email" as const, email, error: "Check this email address" });
+  if (f.get("do") === "verify") {
+    const r = await signInWithCode(email, code, request.headers);
+    if ("cookies" in r) return withCookies(safeNext(f.get("next")), r.cookies);
+    return bad({ step: "code" as const, email, error: r.problem === "too-many" ? "Too many tries. Wait an hour, then ask for a new code." : "That code is wrong or has run out. Check it, or send a new one." });
+  }
+  const problem = (await allowVisitor(request, "email-code-ip", 20, 60)) ? await sendEmailCode(email, request.headers) : "too-many";
+  if (problem) return bad({ step: "email" as const, email, error: "Too many codes for now. Try again in an hour." });
+  return { step: "code" as const, email, error: undefined };
+}
+
+export const meta = () => [{ title: "Sign in to sell, DwaLive" }];
+
+export default function SignIn({ loaderData: { next }, actionData: a }: Route.ComponentProps) {
+  return (
+    <div className="solo">
+      <Bar title="DwaLive"><Link className="link" to="/">Home</Link></Bar>
+      <main className="main">
+        {a?.step === "code" ? (
+          <>
+            <div><h1>Type the code we sent</h1><p className="lead">It’s in your email at <b>{a.email}</b>. It works for 10 minutes.</p></div>
+            <Form method="post" className="stack" key="code">
+              <input type="hidden" name="email" value={a.email} /><input type="hidden" name="next" value={next} />
+              <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus error={a.error} />
+              <Send name="do" value="verify">Continue</Send>
+            </Form>
+            <Form method="post"><input type="hidden" name="email" value={a.email} /><Send className="link" name="do" value="send">Send a new code</Send></Form>
+          </>
+        ) : (
+          <>
+            <div><h1>Sell on your next live</h1><p className="lead">Type your email and we’ll send a code. It works for new shops and for signing back in. No password to remember.</p></div>
+            <Form method="post" className="stack" key="email">
+              <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={a?.email} error={a?.error} />
+              <Send name="do" value="send">Send my code</Send>
+            </Form>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

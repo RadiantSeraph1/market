@@ -8,7 +8,7 @@ import type { Route } from "./+types/shop";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const shop = await requireShop(params.shop, request);
-  return { slug: shop.slug, ...(await shopPage(shop.id)) };
+  return { slug: shop.slug, preview: shop.preview, ...(await shopPage(shop.id)) };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) =>
@@ -42,10 +42,11 @@ function Items({ title, slug, items }: { title: string; slug: string; items: Ite
   );
 }
 
-export default function Shop({ loaderData: { slug, shop, live, now, inLive, others } }: Route.ComponentProps) {
+export default function Shop({ loaderData: { slug, preview, shop, live, now, inLive, others } }: Route.ComponentProps) {
   const empty = !now && !inLive.length && !others.length;
   return (
     <div className="shop">
+      {preview && <p className="only-you">Only you can see this until DwaLive opens your shop. <Link className="inline" to="/sell">Back to your dashboard</Link></p>}
       <header><h1 style={{ font: "inherit", letterSpacing: "inherit" }}>{shop.name}</h1></header>
       <main>
         {now && <Hero slug={slug} item={now} />}

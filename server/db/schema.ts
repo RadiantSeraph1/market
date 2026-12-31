@@ -30,6 +30,10 @@ export const users = pgTable("users", {
 	phoneE164: text("phone_e164"),
 	disabledAt: timestamp("disabled_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	emailVerified: boolean("email_verified").default(false).notNull(),
+	phoneVerified: boolean("phone_verified").default(false).notNull(),
+	image: text(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
 export const contactVerifications = pgTable("contact_verifications", {
@@ -38,6 +42,12 @@ export const contactVerifications = pgTable("contact_verifications", {
 	kind: contactKind().notNull(),
 	value: text().notNull(),
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const rateLimits = pgTable("rate_limits", {
+	key: text().primaryKey().notNull(),
+	hits: integer().notNull(),
+	resetsAt: timestamp("resets_at", { withTimezone: true, mode: 'string' }).notNull(),
 });
 
 export const buyerAddresses = pgTable("buyer_addresses", {
@@ -66,16 +76,6 @@ export const staffInvites = pgTable("staff_invites", {
 export const shopSlugHistory = pgTable("shop_slug_history", {
 	slug: text().primaryKey().notNull(),
 	shopId: uuid("shop_id").notNull(),
-});
-
-export const shopVerifications = pgTable("shop_verifications", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	shopId: uuid("shop_id").notNull(),
-	checkType: text("check_type").notNull(),
-	state: text().notNull(),
-	decidedBy: uuid("decided_by"),
-	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
-	note: text(),
 });
 
 export const paymentEvents = pgTable("payment_events", {
@@ -132,6 +132,17 @@ export const featureFlags = pgTable("feature_flags", {
 	shopIds: uuid("shop_ids").array().default([""]).notNull(),
 	updatedBy: uuid("updated_by"),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const shopVerifications = pgTable("shop_verifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	shopId: uuid("shop_id").notNull(),
+	checkType: text("check_type").notNull(),
+	state: text().notNull(),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	note: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
 export const paymentAccounts = pgTable("payment_accounts", {
@@ -448,6 +459,42 @@ export const disputeMessages = pgTable("dispute_messages", {
 	body: text().notNull(),
 	internal: boolean().default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const authAccounts = pgTable("auth_accounts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	accountId: text("account_id").notNull(),
+	providerId: text("provider_id").notNull(),
+	accessToken: text("access_token"),
+	refreshToken: text("refresh_token"),
+	idToken: text("id_token"),
+	accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true, mode: 'string' }),
+	refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true, mode: 'string' }),
+	scope: text(),
+	password: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const authVerifications = pgTable("auth_verifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	identifier: text().notNull(),
+	value: text().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const authSessions = pgTable("auth_sessions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	token: text().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	ipAddress: text("ip_address"),
+	userAgent: text("user_agent"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 });
 
 export const shopSocialLinks = pgTable("shop_social_links", {

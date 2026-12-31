@@ -30,7 +30,7 @@ jobs:
         run: |
           cp .env.example .env
           npm run db:migrate
-          psql -h 127.0.0.1 -p 5433 -U postgres -d dwalive -c "create role dwalive_web login in role app_tenant"
+          bash scripts/dev-db.sh roles
           npm run db:seed
       - run: npm run build
       - run: npm run test:e2e

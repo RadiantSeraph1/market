@@ -1,3 +1,3 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { include: ["tests/**/*.test.ts"], globalSetup: "tests/database.ts", testTimeout: 30_000 } });
+export default defineConfig({ test: { include: ["tests/**/*.test.ts"], globalSetup: "tests/database.ts", setupFiles: ["tests/setup.ts"], testTimeout: 30_000 } });

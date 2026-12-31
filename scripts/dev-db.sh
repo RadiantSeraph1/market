@@ -14,14 +14,21 @@ start)
   if [ "$(id -u)" = 0 ]; then chown postgres "$D"; fi
   [ -f "$D/PG_VERSION" ] || as "'$BIN/initdb' -D '$D' -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null"
   as "'$BIN/pg_ctl' -D '$D' status >/dev/null" || as "'$BIN/pg_ctl' -D '$D' -l '$D/log' -o '-p $PORT -c listen_addresses=127.0.0.1 -k $D -c max_connections=200' -w start >/dev/null"
-  P="$BIN/psql -h 127.0.0.1 -p $PORT -U postgres -qAt"
-  $P -c "select 1 from pg_database where datname='dwalive'" | grep -q 1 || $P -c "create database dwalive"
-  # The website signs in with a login that only holds the restricted app_tenant role.
-  $P -c "do \$\$ begin
-    if not exists (select from pg_roles where rolname='app_tenant') then create role app_tenant nologin; end if;
-    if not exists (select from pg_roles where rolname='dwalive_web') then create role dwalive_web login in role app_tenant; end if; end \$\$"
+  bash scripts/dev-db.sh roles
   [ -f .env ] || cp .env.example .env
   echo "PostgreSQL is ready on 127.0.0.1:$PORT" ;;
+roles)
+  P="psql -h 127.0.0.1 -p $PORT -U postgres -qAt"
+  $P -c "select 1 from pg_database where datname='dwalive'" | grep -q 1 || $P -c "create database dwalive"
+  # Three separate logins, each limited to its own job.
+  $P -c "do \$\$ begin
+    if not exists (select from pg_roles where rolname='app_tenant') then create role app_tenant nologin; end if;
+    if not exists (select from pg_roles where rolname='app_auth') then create role app_auth nologin; end if;
+    if not exists (select from pg_roles where rolname='app_platform') then create role app_platform nologin; end if;
+    if not exists (select from pg_roles where rolname='dwalive_web') then create role dwalive_web login in role app_tenant; end if;
+    if not exists (select from pg_roles where rolname='dwalive_auth') then create role dwalive_auth login in role app_auth; end if;
+    if not exists (select from pg_roles where rolname='dwalive_platform') then create role dwalive_platform login in role app_platform; end if; end \$\$"
+  ;;
 stop) as "'$BIN/pg_ctl' -D '$D' -m fast stop" ;;
-*) echo "usage: dev-db.sh start|stop"; exit 1 ;;
+*) echo "usage: dev-db.sh start|roles|stop"; exit 1 ;;
 esac
