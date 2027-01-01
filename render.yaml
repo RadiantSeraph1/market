@@ -1,0 +1,27 @@
+# The private TEST version on Render's free plan. Invented data only. The real site will need paid servers and its own file.
+databases:
+  - name: dwalive-test-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from our own services
+services:
+  - type: web
+    name: dwalive-test
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: claude/confident-wright-z5kose
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node scripts/test-site.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OWNER_DATABASE_URL
+        fromDatabase: { name: dwalive-test-db, property: connectionString }
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: TEST_SITE_CODE
+        sync: false

@@ -1,0 +1,10 @@
+node_modules/
+build/
+.react-router/
+.data/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+.vercel/
