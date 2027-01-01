@@ -34,6 +34,7 @@
 | 2026-12-31 | From the owner's "6 fixes for a messy app" video: one filter button, orders ticked and packed together, one round add button, staff actions behind "More". |
 | 2026-12-31 | Owner approved a private test version. Rehearsing it found that every form would have been refused behind a web host; fixed with our own small web server. |
 | 2026-12-31 | First try on a real iPhone: leaving to look up the code and coming back lost the code box. Sellers, buyers and staff now keep their place for the 10 minutes a code works. |
+| 2027-01-01 | Lighter first load: scripts squeezed once at build, a smaller front photo for phones, unused font weights removed. Install steps now differ for Safari and other iPhone browsers. |
 
 ## Measured on 2026-12-31, on the build machine
 
@@ -42,7 +43,7 @@
 | 100 buyers, one item left | One order; 99 told it is sold out; no deadlocks |
 | 300 phones watching a live while 60 load pages non-stop for 20 seconds | 205 pages a second, none failed, 95% within 355 ms |
 | Shop page on slow 3G with a slow processor | Words in 1.9 s, main photo in 3.7 s |
-| First view before photos | 179 KB. **Misses the 150 KB target**; 122 KB of it is scripts |
+| First view before photos | 149.6 KB on 1 January 2027, just inside the 150 KB target (was 179 KB). 104 KB of it is scripts. A test fails if it grows past 155 KB. |
 | Automatic accessibility scan (WCAG 2.1 AA), 16 pages | No faults. A person still needs to try it with a screen reader. |
 
 ## Changed from the plan

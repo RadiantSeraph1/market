@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
@@ -14,7 +15,16 @@ app.use((req, _, next) => { delete req.headers["x-forwarded-host"]; next(); }); 
 app.use(compression());
 if (testSite()) app.use(gate());
 
-const client = resolve("build/client");
+const client = resolve("build/client"), squeezed = new Set(readdirSync(`${client}/assets`).filter((f) => f.endsWith(".br")));
+// Scripts and styles were squeezed hard once, while building (scripts/squeeze.ts), so phones download less.
+app.get("/assets/:file", (req, res, next) => {
+  const file = `${req.params.file}.br`;
+  if (!squeezed.has(file)) return next();
+  res.vary("Accept-Encoding");
+  if (!req.acceptsEncodings("br")) return next();
+  res.type(req.params.file.endsWith(".css") ? "css" : "js").set("Content-Encoding", "br");
+  res.sendFile(file, { root: `${client}/assets`, immutable: true, maxAge: "1y" });
+});
 app.use("/assets", express.static(`${client}/assets`, { immutable: true, maxAge: "1y" }));
 app.use(express.static(client, { maxAge: "1h", setHeaders: (res, path) => { if (path.endsWith("sw.js")) res.setHeader("Cache-Control", "no-cache"); } }));
 const build = (await import(resolve("build/server/index.js"))) as ServerBuild;
