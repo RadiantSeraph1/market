@@ -104,17 +104,20 @@ test("no accessibility faults on the pages people use most", async ({ page }) =>
   for (const at of ["/sell", "/sell/products", "/sell/products/new", "/sell/orders", "/sell/live", "/sell/live/new", "/sell/shop", "/sell/delivery", "/sell/money"]) { await page.goto(at); await check(at); }
 });
 
-test("the first load stays small enough for a slow phone", async ({ page, request }, info) => {
-  for (const at of ["/", "/s/adwoas-closet"]) {
-    await page.goto(at);
-    await page.waitForLoadState("networkidle");
-    const files = await page.evaluate(() => [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")].map((e) => [e.name, (e as PerformanceResourceTiming).encodedBodySize] as const));
-    const sum = (photos: boolean) => files.filter(([u]) => u.includes(".webp") === photos).reduce((n, [, s]) => n + s, 0);
-    expect(sum(false)).toBeGreaterThan(50_000);
-    expect(sum(false)).toBeLessThan(155_000);
-    if (at === "/" && info.project.name !== "computer") expect(sum(true)).toBeLessThan(60_000);
-    const script = files.filter(([u]) => u.endsWith(".js")).sort((a, b) => b[1] - a[1])[0]![0];
-    const plain = (await request.get(script, { headers: { "accept-encoding": "gzip" } })).headers();
-    expect([plain["content-encoding"], plain["content-type"]]).toEqual(["gzip", expect.stringContaining("javascript")]);
-  }
+test.describe("weight", () => {
+  test.use({ serviceWorkers: "block" }); // it would answer for files and report their unpacked size
+  test("the first load stays small enough for a slow phone", async ({ page, request }, info) => {
+    for (const at of ["/", "/s/adwoas-closet"]) {
+      await page.goto(at);
+      await page.waitForLoadState("networkidle");
+      const files = await page.evaluate(() => [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")].map((e) => [e.name, (e as PerformanceResourceTiming).encodedBodySize] as const));
+      const sum = (photos: boolean) => files.filter(([u]) => u.includes(".webp") === photos).reduce((n, [, s]) => n + s, 0);
+      expect(sum(false)).toBeGreaterThan(50_000);
+      expect(sum(false)).toBeLessThan(155_000);
+      if (at === "/" && info.project.name !== "computer") expect(sum(true)).toBeLessThan(60_000);
+      const script = files.filter(([u]) => u.endsWith(".js")).sort((a, b) => b[1] - a[1])[0]![0];
+      const plain = (await request.get(script, { headers: { "accept-encoding": "gzip" } })).headers();
+      expect([plain["content-encoding"], plain["content-type"]]).toEqual(["gzip", expect.stringContaining("javascript")]);
+    }
+  });
 });
