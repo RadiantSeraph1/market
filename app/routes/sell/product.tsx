@@ -139,7 +139,14 @@ function Photos({ old, onRemove, error }: { old: { id: string; key: string }[]; 
     input.current!.files = d.files;
     setFresh(list);
   };
-  const add = async (files: File[]) => put([...fresh, ...(await Promise.all(files.slice(0, MAX_PHOTOS).map(shrink))).map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+  const [tooBig, setTooBig] = useState(false);
+  const add = async (files: File[]) => {
+    const small = await Promise.all(files.slice(0, MAX_PHOTOS).map(shrink));
+    // The host refuses a bigger upload without a word, so stop here, where we can say why.
+    const over = [...fresh.map((x) => x.file), ...small].reduce((n, f) => n + f.size, 0) > 4_200_000;
+    setTooBig(over);
+    put(over ? fresh : [...fresh, ...small.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
+  };
   const any = old.length + fresh.length > 0;
   return (
     <div className="f">
@@ -151,7 +158,7 @@ function Photos({ old, onRemove, error }: { old: { id: string; key: string }[]; 
           <input ref={input} type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple onChange={(x) => { const l = [...(x.currentTarget.files ?? [])]; if (l.length) void add(l); }} />
         </label>
       </div>
-      {error ? <p className="e" role="alert">{error}</p> : <p className="hint">The first photo is the one buyers see in your shop.</p>}
+      {tooBig || error ? <p className="e" role="alert">{tooBig ? "Those photos are too big together. Save this item with fewer, then add the rest." : error}</p> : <p className="hint">The first photo is the one buyers see in your shop.</p>}
     </div>
   );
 }

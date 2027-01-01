@@ -8,7 +8,9 @@ export async function shrink(file: File): Promise<File> {
     c.width = Math.round(img.width * k);
     c.height = Math.round(img.height * k);
     c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    const at = (q: number) => new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", q));
+    let blob = await at(0.85);
+    if (blob && blob.size > 600_000) blob = await at(0.6); // six photos must fit in one upload
     return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
   } catch { return file; }
 }

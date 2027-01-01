@@ -1,4 +1,5 @@
-import { practice } from "../practice.ts";
+import { isLocal } from "../config.ts";
+import { entryCode, practice } from "../practice.ts";
 import { local } from "./local.ts";
 import { paystack } from "./paystack.ts";
 
@@ -24,7 +25,12 @@ export interface Provider {
 export function provider(): Provider {
   const which = process.env.PAYMENTS;
   if (which === "local" && practice()) return local;
-  if (which === "paystack") return paystack();
+  if (which === "paystack") {
+    const p = paystack();
+    // Anyone can "pay" with Paystack's published test cards, so an open shop would be giving its goods away.
+    if (p.environment === "test" && !isLocal() && !entryCode()) throw new Error("Test payments need PRIVATE_SITE_CODE");
+    return p;
+  }
   throw new Error("No payment provider is connected");
 }
 export const paymentsReady = () => { try { return !!provider(); } catch { return false; } };

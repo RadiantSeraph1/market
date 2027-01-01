@@ -23,7 +23,7 @@ export async function action({ request }: Route.ActionArgs) {
     return bad({ step: "code" as const, email, error: r.problem === "too-many" ? "Too many tries. Wait an hour, then ask for a new code." : "That code is wrong or has run out. Check it, or send a new one." });
   }
   const problem = (await allowVisitor(request, "email-code-ip", 20, 60)) ? await sendEmailCode(email, request.headers) : "too-many";
-  if (problem) return bad({ step: "email" as const, email, error: "Too many codes for now. Try again in an hour." });
+  if (problem) return bad({ step: "email" as const, email, error: problem === "not-sent" ? "We couldn’t send the code just now. Try again in a minute." : "Too many codes for now. Try again in an hour." });
   return data({ step: "code" as const, email, error: undefined }, await wait.set(email));
 }
 

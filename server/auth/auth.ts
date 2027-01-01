@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, phoneNumber } from "better-auth/plugins";
@@ -7,6 +8,19 @@ import { connect } from "../db/client.ts";
 import { send } from "../messages/send.ts";
 import { testSite } from "../practice.ts";
 import { ghanaPhone } from "./phone.ts";
+
+/** The sign-in library hides a failed send, so each request notes its own. Otherwise we'd tell people to wait for a code that never left. */
+const sending = new AsyncLocalStorage<{ failed: boolean }>();
+const deliver = (m: Parameters<typeof send>[0]) => send(m).catch((e) => {
+  console.error(`${m.channel} code not sent:`, e.message);
+  const now = sending.getStore();
+  if (now) now.failed = true;
+});
+async function sent(work: () => Promise<unknown>): Promise<Problem | null> {
+  const state = { failed: false };
+  await sending.run(state, work);
+  return state.failed ? "not-sent" : null;
+}
 
 const times = { createdAt: "created_at", updatedAt: "updated_at" };
 
@@ -31,12 +45,12 @@ function build() {
     plugins: [
       emailOTP({
         otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: "hashed",
-        sendVerificationOTP: ({ email, otp }) => send({ channel: "email", to: email, subject: `${otp} is your DwaLive code`, text: `Your DwaLive code is ${otp}. It works for 10 minutes. DwaLive will never call to ask for it.` }),
+        sendVerificationOTP: ({ email, otp }) => deliver({ channel: "email", to: email, subject: `${otp} is your DwaLive code`, text: `Your DwaLive code is ${otp}. It works for 10 minutes. DwaLive will never call to ask for it.` }),
       }),
       phoneNumber({
         otpLength: 6, expiresIn: 600, allowedAttempts: 5,
         phoneNumberValidator: (p) => ghanaPhone(p) === p,
-        sendOTP: ({ phoneNumber: to, code }) => send({ channel: "sms", to, text: `${code} is your DwaLive code. Don't share it. DwaLive will never call to ask for it.` }),
+        sendOTP: ({ phoneNumber: to, code }) => deliver({ channel: "sms", code: true, to, text: `${code} is your DwaLive code. Don't share it. DwaLive will never call to ask for it.` }),
         schema: { user: { fields: { phoneNumber: "phone_e164", phoneNumberVerified: "phone_verified" } } },
       }),
     ],
@@ -54,12 +68,11 @@ export async function allowHit(key: string, max: number, minutes: number) {
   return rows[0]!.ok;
 }
 
-export type Problem = "too-many" | "wrong" | "in-use";
+export type Problem = "too-many" | "wrong" | "in-use" | "not-sent";
 
 export async function sendEmailCode(email: string, headers: Headers): Promise<Problem | null> {
   if (!(await allowHit(`email-code:${email}`, testSite() ? 40 : 5, 60))) return "too-many";
-  await auth().auth.api.sendVerificationOTP({ body: { email, type: "sign-in" }, headers });
-  return null;
+  return sent(() => auth().auth.api.sendVerificationOTP({ body: { email, type: "sign-in" }, headers }));
 }
 
 /** Signs in, or makes an account the first time. Returns the cookies to set. */
@@ -93,8 +106,7 @@ export async function currentUser(headers: Headers): Promise<User | null> {
 export async function sendPhoneCode(user: User, phone: string, headers: Headers): Promise<Problem | null> {
   // Texts cost money, so both the person and the number are limited.
   if (!(await allowHit(`sms:${user.id}`, 5, 60 * 24)) || !(await allowHit(`sms:${phone}`, 5, 60 * 24))) return "too-many";
-  await auth().auth.api.sendPhoneNumberOTP({ body: { phoneNumber: phone }, headers });
-  return null;
+  return sent(() => auth().auth.api.sendPhoneNumberOTP({ body: { phoneNumber: phone }, headers }));
 }
 
 export async function confirmPhone(user: User, phone: string, code: string, headers: Headers, forShop = true): Promise<Problem | null> {

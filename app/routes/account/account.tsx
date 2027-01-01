@@ -18,7 +18,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { codeTo: who === u.id ? sent : undefined, orders, places: places.map((p) => ({ ...p, phone: showPhone(p.phone) })), email: u.email, phone: u.phone && showPhone(u.phone), name: u.email.startsWith(u.name) ? "" : u.name };
 }
 type Reply = { error?: string; nameError?: string; codeTo?: string; found?: number };
-const WHY: Record<Problem, string> = { "too-many": "Too many tries for now. Try again tomorrow.", wrong: "That code is wrong or has run out.", "in-use": "That phone number belongs to another DwaLive account. Sign in with that one." };
+const WHY: Record<Problem, string> = { "not-sent": "We couldn’t text that number just now. Try again in a minute.", "too-many": "Too many tries for now. Try again tomorrow.", wrong: "That code is wrong or has run out.", "in-use": "That phone number belongs to another DwaLive account. Sign in with that one." };
 export async function action({ request }: Route.ActionArgs) {
   const u = await requireUser(request), f = await request.formData(), what = f.get("do"), id = f.get("id");
   if (what === "change") return data(null, { headers: { "Set-Cookie": await waiting("phone").clear() } });

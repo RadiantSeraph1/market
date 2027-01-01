@@ -1,4 +1,5 @@
 import pg from "pg";
+import { noServer } from "../config.ts";
 import { shopPage } from "../shops/storefront.ts";
 
 /** Sends the item being shown to every open page of a shop. One database listener serves all of them. */
@@ -8,12 +9,17 @@ const watching = new Map<string, Set<Send>>();
 const latest = new Map<string, string>();
 let listener: Promise<void> | null = null;
 
+/** What a page that follows the live needs to know. */
+export async function nowShowing(shopId: string) {
+  const { now, live } = await shopPage(shopId);
+  return JSON.stringify({ now, on: live?.on ?? false });
+}
+
 async function tell(shopId: string) {
   const all = watching.get(shopId);
   if (!all?.size) return;
   // Worked out once however many people are watching.
-  const { now, live } = await shopPage(shopId);
-  const data = JSON.stringify({ now, on: live?.on ?? false });
+  const data = await nowShowing(shopId);
   latest.set(shopId, data);
   for (const send of all) send(data);
 }
@@ -35,8 +41,9 @@ function start() {
 }
 
 const MAX_PER_SERVER = 5000;
-/** A stream of updates for one page. Null when the server is full; the page then checks by itself now and then. */
+/** A stream of updates for one page. Null when the server is full, or when there is no server to hold it open; the page then asks every few seconds. */
 export function watchShop(shopId: string, signal: AbortSignal): ReadableStream<Uint8Array> | null {
+  if (noServer()) return null;
   let total = 0;
   for (const s of watching.values()) total += s.size;
   if (total >= MAX_PER_SERVER) return null;

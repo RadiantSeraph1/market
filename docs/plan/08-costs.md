@@ -2,6 +2,19 @@
 
 Prices were checked on 31 December 2026 from providers' public pages. Dollar prices use **GHS 12.00**, near the Bank of Ghana interbank rate on 21 December; your card will likely cost more. Nothing has been bought.
 
+## Starting on Vercel (chosen 1 January 2027)
+
+| | While setting up | First real sellers |
+|---|---:|---:|
+| Vercel | $0 (free plan, no real sales allowed) | $20 (Pro, one person) |
+| Database (Neon) | $0 (free: 1 GB, 100 compute hours) | $0 to about $22, by use |
+| Photos (Vercel Blob), email (Resend) | $0 | $0 within free limits |
+| dwalivegh.com | about $1 ($11.90 a year) | about $1 |
+| **Services** | **about GHS 12** | **about GHS 250 to 520** |
+| Texts (mNotify), 300 orders | none | about GHS 23 at GHS 0.031 each; codes cost GHS 0.035 |
+
+Neon's free plan stops the database when its monthly hours run out, so watch it once sellers join. Sources: [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Vercel terms](https://vercel.com/legal/terms) · [Neon](https://neon.com/pricing) · [mNotify](https://mnotifybms.com). The table below is the earlier Render estimate, kept for comparison.
+
 ## Monthly running cost
 
 Order volumes are planning assumptions, not forecasts.

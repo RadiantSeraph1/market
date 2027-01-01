@@ -6,6 +6,9 @@ import { db } from "./db/client.ts";
 
 /** A hosted copy for trying things out: invented data, pretend payments, no real messages. Everything on it sits behind this passcode (web.ts). */
 export const testSite = () => (process.env.TEST_SITE_CODE ?? "").length >= 10;
+/** The real site before it opens: real accounts and messages, Paystack's test money. Closed to everyone without this passcode. */
+const notOpen = () => (process.env.PRIVATE_SITE_CODE ?? "").length >= 10;
+export const entryCode = () => (testSite() ? process.env.TEST_SITE_CODE! : notOpen() ? process.env.PRIVATE_SITE_CODE! : null);
 /** Where the pretend payment page and message inbox may exist. Never on a real site. */
 export const practice = () => isLocal() || testSite();
 

@@ -29,19 +29,29 @@ function useNow(slug: string | null, loaded: { now: Item | null; on: boolean }) 
   const { revalidate } = useRevalidator();
   useEffect(() => {
     if (!slug) return;
-    let later: ReturnType<typeof setTimeout>;
+    let later: ReturnType<typeof setTimeout>, asking: ReturnType<typeof setInterval> | undefined, had = JSON.stringify({ now: loaded.now, on: loaded.on });
     const from = new EventSource(`/s/${slug}/now`);
-    from.onmessage = (m) => {
-      const next = JSON.parse(m.data) as { now: Item | null; on: boolean };
+    const show = (data: string) => {
+      if (data === had) return;
+      had = data;
+      const next = JSON.parse(data) as { now: Item | null; on: boolean };
       setSent({ ...next, over: loaded.now });
       // The rest of the page can wait a moment, at a different time on each phone, so the server isn't hit all at once.
       clearTimeout(later);
       later = setTimeout(revalidate, 2000 + Math.random() * 8000);
     };
+    from.onmessage = (m) => show(m.data);
+    // No stream to be had, so ask every few seconds while someone is looking.
+    from.onerror = () => {
+      if (from.readyState !== EventSource.CLOSED || asking) return;
+      asking = setInterval(() => {
+        if (document.visibilityState === "visible") fetch(`/s/${slug}/now?once`).then(async (r) => { if (r.status === 200 && asking) show(await r.text()); }).catch(() => {});
+      }, 4000);
+    };
     const back = () => { if (document.visibilityState === "visible") void revalidate(); };
     document.addEventListener("visibilitychange", back);
-    return () => { from.close(); clearTimeout(later); document.removeEventListener("visibilitychange", back); };
-  }, [slug, revalidate, loaded.now]);
+    return () => { from.close(); clearInterval(asking); asking = undefined; clearTimeout(later); document.removeEventListener("visibilitychange", back); };
+  }, [slug, revalidate, loaded.now, loaded.on]);
   // A fresh page load always wins over an older message.
   return sent && sent.over === loaded.now ? sent : loaded;
 }

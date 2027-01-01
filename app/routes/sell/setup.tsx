@@ -42,7 +42,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (!problem && what === "code") throw redirect("/sell/delivery?setup=1");
   const sent = what === "code" || !problem ? showPhone(phone) : undefined;
   if (!problem) return data({ sent } as Result, await wait.set(`${user.id} ${phone}`));
-  const words = { "too-many": "Too many tries. Wait a while, then try again.", wrong: "That code is wrong or has run out.", "in-use": "Another account uses this number. Sign in with that account, or use a different number." }[problem];
+  const words = { "not-sent": "We couldn’t text that number just now. Try again in a minute.", "too-many": "Too many tries. Wait a while, then try again.", wrong: "That code is wrong or has run out.", "in-use": "Another account uses this number. Sign in with that account, or use a different number." }[problem];
   return problem === "in-use" ? bad<Result>({ errors: { phone: words } }) : bad<Result>({ sent, errors: { [sent ? "code" : "phone"]: words } });
 }
 

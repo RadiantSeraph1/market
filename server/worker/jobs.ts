@@ -94,7 +94,7 @@ export async function sendMessages() {
     from mine m join shops s on s.id = m.shop_id left join orders o on o.id = m.order_id`);
   return each(rows, async (m) => {
     try {
-      await send({ channel: m.channel, to: m.recipient, text: words(m.template, { ...m, total: Number(m.total) }, m.params) });
+      await send({ id: `outbox-${m.id}`, channel: m.channel, to: m.recipient, text: words(m.template, { ...m, total: Number(m.total) }, m.params) });
       await db().execute(sql`update messages_outbox set status = 'sent', sent_at = now(), error = null where id = ${m.id}`);
     } catch (e) {
       console.error(`message ${m.id} failed (try ${m.attempts}):`, words1(e));

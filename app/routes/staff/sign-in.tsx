@@ -22,7 +22,9 @@ export async function action({ request }: Route.ActionArgs) {
     if (token) return withCookies("/staff/second-step", [cookie(token), await wait.clear()]);
     return bad({ step: "code" as const, email, error: "That code is wrong or has run out." });
   }
-  if (!(await allowVisitor(request, "staff-code-ip", 20, 60)) || (await sendStaffCode(email, request.headers))) return bad({ step: "email" as const, email, error: "Too many codes for now. Try again in an hour." });
+  // A failed send is only logged: saying so here would tell a stranger who is on the team.
+  const problem = (await allowVisitor(request, "staff-code-ip", 20, 60)) ? await sendStaffCode(email, request.headers) : "too-many";
+  if (problem === "too-many") return bad({ step: "email" as const, email, error: "Too many codes for now. Try again in an hour." });
   return data({ step: "code" as const, email, error: undefined }, await wait.set(email));
 }
 export const meta = () => [{ title: "DwaLive staff" }, { name: "robots", content: "noindex" }];

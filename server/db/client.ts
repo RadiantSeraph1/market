@@ -1,12 +1,16 @@
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
+import { noServer } from "../config.ts";
 import * as schema from "./schema.ts";
 
 export type Tx = Parameters<Parameters<NodePgDatabase<typeof schema>["transaction"]>[0]>[0];
 
 export function connect(url: string) {
-  const pool = new pg.Pool({ connectionString: url, max: 10, connectionTimeoutMillis: 5000, statement_timeout: 10_000 });
+  // Without a server of our own there are many small copies of the site, sharing a pooler that refuses the time limit here. The logins carry it instead (logins.ts).
+  const pool = new pg.Pool({ connectionString: url, connectionTimeoutMillis: 5000, ...(noServer() ? { max: 4, idleTimeoutMillis: 5000 } : { max: 10, statement_timeout: 10_000 }) });
+  if (noServer()) attachDatabasePool(pool);
   // An idle connection dropping must not take the server down; the pool replaces it.
   pool.on("error", (e) => console.error("database connection lost:", e.message));
   return Object.assign(drizzle(pool, { schema }), { pool });

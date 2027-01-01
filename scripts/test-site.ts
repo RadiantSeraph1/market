@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { createHmac } from "node:crypto";
 import pg from "pg";
+import { loginUrls, makeLogins } from "../server/db/logins.ts";
 import { migrate } from "../server/db/migrate.ts";
 import { testSite } from "../server/practice.ts";
 import { makeOwner } from "../server/staff/owner.ts";
@@ -13,15 +13,10 @@ env.APP_URL ??= env.RENDER_EXTERNAL_URL;
 Object.assign(env, { NODE_ENV: "production", MESSAGES: "local", PAYMENTS: "local", MEDIA_DIR: "media", BEHIND_PROXY: env.BEHIND_PROXY ?? "1" });
 
 console.log((await migrate(url)).join("\n") || "Database is up to date");
+await makeLogins(url, secret);
+Object.assign(env, loginUrls(url, secret));
 const db = new pg.Client({ connectionString: url });
 await db.connect();
-for (const [name, role] of [["web", "app_tenant"], ["auth", "app_auth"], ["platform", "app_platform"], ["staff", "app_staff"]] as const) {
-  const login = `dwalive_${name}`, password = createHmac("sha256", secret).update(login).digest("hex"), to = new URL(url);
-  if (!(await db.query("select 1 from pg_roles where rolname = $1", [login])).rowCount) await db.query(`create role ${login} login in role ${role}`);
-  await db.query(`alter role ${login} password '${password}'`);
-  [to.username, to.password] = [login, password];
-  env[name === "web" ? "DATABASE_URL" : `${name.toUpperCase()}_DATABASE_URL`] = to.href;
-}
 await db.query("create table if not exists test_files (name text primary key, body bytea not null, at timestamptz not null default now())");
 await db.query("grant select, insert, update on test_files to app_tenant");
 const run = (file: string) => execFileSync(process.execPath, [file], { stdio: "inherit" });

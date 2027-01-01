@@ -1,5 +1,7 @@
 /** Where the site is served from. Only a site on this machine may use the local shortcuts below. */
 export const appUrl = () => process.env.APP_URL ?? "http://localhost:5173";
+/** On Vercel the site runs only while it answers someone. Nothing may wait in the background between visits. */
+export const noServer = () => process.env.VERCEL === "1";
 export const isLocal = () => ["localhost", "127.0.0.1"].includes(new URL(appUrl()).hostname);
 
 export function authSecret() {

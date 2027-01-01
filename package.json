@@ -23,6 +23,8 @@
   "dependencies": {
     "@react-router/express": "^8.5.5",
     "@react-router/node": "^8.5.5",
+    "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.10",
     "better-auth": "^1.7.32",
     "compression": "^1.8.2",
     "drizzle-orm": "^0.45.4",
@@ -46,7 +48,9 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vercel/nft": "^1.11.23",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

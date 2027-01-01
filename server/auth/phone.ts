@@ -4,3 +4,5 @@ export function ghanaPhone(typed: string): string | null {
   return /^[235]\d{8}$/.test(d) ? `+233${d}` : null;
 }
 export const showPhone = (e164: string) => e164.replace(/^\+233(\d{2})(\d{3})(\d{4})$/, "0$1 $2 $3");
+/** As Ghanaian text companies want it: 0241234567. */
+export const ghanaLocal = (e164: string) => e164.replace(/^\+233/, "0");
